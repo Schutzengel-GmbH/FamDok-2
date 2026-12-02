@@ -110,16 +110,24 @@ export class UserCreateComponent {
         onboarding: value.onboarding!,
       })
       .subscribe({
-        next: ({ tempPassword, ...user }) => {
+        next: ({ tempPassword, linkedExisting, ...user }) => {
           this.saving.set(false);
-          this.toastService.show({
-            title: 'Benutzer angelegt',
-            text:
-              value.onboarding === 'invite'
-                ? `Eine Einladung wurde an ${user.email} gesendet.`
-                : `Der Benutzer ${user.email} wurde angelegt.`,
-            severity: 'success',
-          });
+          this.toastService.show(
+            linkedExisting
+              ? {
+                  title: 'Bestehendes Konto verknüpft',
+                  text: `Für ${user.email} gab es bereits ein Keycloak-Konto. Es wurde verknüpft, die Zugangsdaten bleiben unverändert und es wurde keine Einladung gesendet.`,
+                  severity: 'info',
+                }
+              : {
+                  title: 'Benutzer angelegt',
+                  text:
+                    value.onboarding === 'invite'
+                      ? `Eine Einladung wurde an ${user.email} gesendet.`
+                      : `Der Benutzer ${user.email} wurde angelegt.`,
+                  severity: 'success',
+                },
+          );
           if (tempPassword)
             this.tempPassword.set({ email: user.email, password: tempPassword });
           // stays open, so the temporary password remains visible and the next user can follow

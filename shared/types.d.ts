@@ -109,9 +109,13 @@ type KcStatus = {
 /** `kcStatus` is missing when Keycloak couldn't be reached or has no matching account. */
 type AdminUser = FullUser & { kcStatus?: KcStatus };
 
-/** Response of creating a user / issuing a temporary password. The password is only ever
- * returned here, once - it is not stored anywhere. */
-type UserWithTempPassword = AdminUser & { tempPassword?: string };
+/** Response of creating a user. The password is only ever returned here, once - it is not
+ * stored anywhere. `linkedExisting` marks an existing Keycloak account that was linked instead
+ * of created; its credentials are left unchanged, so there is no password and no invite. */
+type UserWithTempPassword = AdminUser & {
+  tempPassword?: string;
+  linkedExisting: boolean;
+};
 
 /** The shape a FullUser is reduced to for Controller/OrgController - every identifying field is
  * stripped, leaving only what's needed to render an "Org1 - SubOrg2" label. */
