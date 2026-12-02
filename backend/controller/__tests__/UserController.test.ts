@@ -621,7 +621,11 @@ describe('UserController', () => {
         })
       );
       expect(mockAdminClient.users.resetPassword).not.toHaveBeenCalled();
-      expect(result).toEqual({ ...created, tempPassword: undefined });
+      expect(result).toEqual({
+        ...created,
+        tempPassword: undefined,
+        linkedExisting: false,
+      });
     });
 
     it('returns the keycloak status of the new account', async () => {
@@ -665,21 +669,29 @@ describe('UserController', () => {
       expect(mockAdminClient.users.executeActionsEmail).not.toHaveBeenCalled();
     });
 
-    it('links an existing keycloak account instead of creating one', async () => {
-      mockAdminClient.users.find.mockResolvedValue([{ id: 'kc-existing' }]);
-      prismaMock.user.create.mockResolvedValue(
-        buildUser({ kcId: 'kc-existing' })
-      );
+    it.each(['invite', 'tempPassword'])(
+      'links an existing keycloak account without touching its credentials (%s)',
+      async (onboarding) => {
+        mockAdminClient.users.find.mockResolvedValue([{ id: 'kc-existing' }]);
+        prismaMock.user.create.mockResolvedValue(
+          buildUser({ kcId: 'kc-existing' })
+        );
 
-      await createUser(admin, input);
+        const result = await createUser(admin, { ...input, onboarding });
 
-      expect(mockAdminClient.users.create).not.toHaveBeenCalled();
-      expect(prismaMock.user.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ kcId: 'kc-existing' }),
-        })
-      );
-    });
+        expect(mockAdminClient.users.create).not.toHaveBeenCalled();
+        expect(prismaMock.user.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ kcId: 'kc-existing' }),
+          })
+        );
+        expect(mockAdminClient.users.resetPassword).not.toHaveBeenCalled();
+        expect(mockAdminClient.users.update).not.toHaveBeenCalled();
+        expect(mockAdminClient.users.executeActionsEmail).not.toHaveBeenCalled();
+        expect(result.tempPassword).toBeUndefined();
+        expect(result.linkedExisting).toBe(true);
+      }
+    );
 
     it('throws ConflictError when the email is already used in the app', async () => {
       prismaMock.user.findUnique.mockResolvedValue(buildUser());
@@ -835,6 +847,23 @@ describe('UserController', () => {
 
         expect(prismaMock.user.create).toHaveBeenCalled();
       });
+
+      it.each(['invite', 'tempPassword'])(
+        'gets a conflict instead of linking an existing keycloak account (%s)',
+        async (onboarding) => {
+          prismaMock.user.findUnique.mockResolvedValue(null);
+          mockAdminClient.users.find.mockResolvedValue([{ id: 'kc-existing' }]);
+
+          await expect(
+            createUser(reqUser, { ...input, onboarding })
+          ).rejects.toThrow(ConflictError);
+          expect(mockAdminClient.users.create).not.toHaveBeenCalled();
+          expect(prismaMock.user.create).not.toHaveBeenCalled();
+          expect(mockAdminClient.users.resetPassword).not.toHaveBeenCalled();
+          expect(mockAdminClient.users.update).not.toHaveBeenCalled();
+          expect(mockAdminClient.users.executeActionsEmail).not.toHaveBeenCalled();
+        }
+      );
 
       it('forbids creating a user in another org', async () => {
         await expect(
