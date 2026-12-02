@@ -1,0 +1,10 @@
+{
+  "watch": [".", "../shared"],
+  "ext": "ts,json",
+  "ignore": [
+    "../shared/generated/**",
+    "**/__tests__/**",
+    "**/*.test.ts",
+    "uploads/**"
+  ]
+}
