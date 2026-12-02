@@ -150,6 +150,23 @@ describe('EditFamily', () => {
       expect(component['listsDirty']).toBeTrue();
     });
 
+    it('keeps the fields the child modal does not edit, like healthData', () => {
+      loadFamily();
+      const healthData = [{ date: new Date('2026-01-01'), weightKg: 4 }];
+      component['children'][0] = { ...component['children'][0], healthData };
+      const closed = {
+        subscribe: (cb: any) =>
+          cb({ reason: 'save', value: { id: 'child-1', name: 'Neu' } }),
+      };
+      modal.open.and.returnValue({ componentInstance: {}, closed } as any);
+
+      component.handleOpenChild(0);
+
+      expect(component['children'][0]).toEqual(
+        jasmine.objectContaining({ id: 'child-1', name: 'Neu', healthData }),
+      );
+    });
+
     it('replaces an existing child and marks the lists dirty on save', () => {
       loadFamily();
       const updated = { id: 'child-1', lastName: 'Muster', firstName: 'Geändert' };

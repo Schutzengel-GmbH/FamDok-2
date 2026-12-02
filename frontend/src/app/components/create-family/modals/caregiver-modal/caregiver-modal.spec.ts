@@ -40,6 +40,18 @@ describe('CaregiverModalComponent', () => {
     });
   });
 
+  it('returns the id of the caregiver it edits', () => {
+    component.caregiver = { id: 'cg-1', name: 'Jane', relation: 'mother' } as any;
+    component.ngOnInit();
+
+    component.save();
+
+    expect(activeModal.close).toHaveBeenCalledWith({
+      reason: 'save',
+      value: jasmine.objectContaining({ id: 'cg-1', name: 'Jane' }),
+    });
+  });
+
   it('closes with a cancel reason on cancel', () => {
     component.cancel();
 
