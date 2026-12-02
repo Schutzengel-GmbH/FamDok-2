@@ -335,16 +335,160 @@ describe('CaseController', () => {
   });
 
   describe('delete', () => {
-    it('deletes an editable case', async () => {
+    it('deletes the case and everything attached to it for an Admin', async () => {
       const user = buildUser({ role: Role.Admin });
-      const c = caseFor(user);
+      const c = buildCase({ familyId: 'family-1' });
       prismaMock.case.findUnique.mockResolvedValue(c);
-      prismaMock.case.delete.mockResolvedValue(c);
+      prismaMock.caseAttachment.findMany.mockResolvedValue([
+        { storageKey: 'key-1' },
+        { storageKey: 'key-2' },
+      ]);
 
       const result = await CaseController.delete(user, c.id);
 
-      expect(result).toBe(c);
+      expect(prismaMock.answer.deleteMany).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { caseFormResponse: { caseId: c.id } },
+            { closingDocumentation: { caseId: c.id } },
+          ],
+        },
+      });
+      expect(prismaMock.caseFormResponse.deleteMany).toHaveBeenCalledWith({
+        where: { caseId: c.id },
+      });
+      expect(prismaMock.zielvereinbarung.deleteMany).toHaveBeenCalledWith({
+        where: { caseId: c.id },
+      });
+      expect(prismaMock.case.delete).toHaveBeenCalledWith({
+        where: { id: c.id },
+      });
+      expect(prismaMock.family.delete).toHaveBeenCalledWith({
+        where: { id: 'family-1' },
+      });
+      expect(deleteStoredFile).toHaveBeenCalledWith('key-1', 'case-attachments');
+      expect(deleteStoredFile).toHaveBeenCalledWith('key-2', 'case-attachments');
+      expect(result).toEqual({ id: c.id });
     });
+
+    it('deletes answers and responses before the case and the family after it', async () => {
+      const user = buildUser({ role: Role.Admin });
+      const c = buildCase({ familyId: 'family-1' });
+      prismaMock.case.findUnique.mockResolvedValue(c);
+      prismaMock.caseAttachment.findMany.mockResolvedValue([]);
+
+      await CaseController.delete(user, c.id);
+
+      const order = (fn: jest.Mock) => fn.mock.invocationCallOrder[0];
+      expect(order(prismaMock.answer.deleteMany)).toBeLessThan(
+        order(prismaMock.caseFormResponse.deleteMany)
+      );
+      expect(order(prismaMock.caseFormResponse.deleteMany)).toBeLessThan(
+        order(prismaMock.case.delete)
+      );
+      expect(order(prismaMock.case.delete)).toBeLessThan(
+        order(prismaMock.family.delete)
+      );
+    });
+
+    it('still deletes a case whose family was already purged', async () => {
+      const user = buildUser({ role: Role.Admin });
+      const c = buildCase({ family: null, familyId: null });
+      prismaMock.case.findUnique.mockResolvedValue(c);
+      prismaMock.caseAttachment.findMany.mockResolvedValue([]);
+
+      await CaseController.delete(user, c.id);
+
+      expect(prismaMock.case.delete).toHaveBeenCalledWith({
+        where: { id: c.id },
+      });
+      expect(prismaMock.family.delete).not.toHaveBeenCalled();
+    });
+
+    it('does not delete stored files when the transaction fails', async () => {
+      const user = buildUser({ role: Role.Admin });
+      const c = buildCase();
+      prismaMock.case.findUnique.mockResolvedValue(c);
+      prismaMock.caseAttachment.findMany.mockResolvedValue([
+        { storageKey: 'key-1' },
+      ]);
+      prismaMock.case.delete.mockRejectedValueOnce(new Error('db down'));
+
+      await expect(CaseController.delete(user, c.id)).rejects.toThrow(
+        'db down'
+      );
+      expect(deleteStoredFile).not.toHaveBeenCalled();
+    });
+
+    it('allows an OrgCoordinator within their own org', async () => {
+      const user = buildUser({
+        role: Role.OrgCoordinator,
+        organisationId: 'org-1',
+      });
+      const c = buildCase({ organisationId: 'org-1' });
+      prismaMock.case.findUnique.mockResolvedValue(c);
+      prismaMock.caseAttachment.findMany.mockResolvedValue([]);
+
+      await CaseController.delete(user, c.id);
+
+      expect(prismaMock.case.delete).toHaveBeenCalled();
+    });
+
+    it('forbids an OrgCoordinator of another org', async () => {
+      const user = buildUser({
+        role: Role.OrgCoordinator,
+        organisationId: 'org-1',
+      });
+      const c = buildCase({ organisationId: 'org-2' });
+      prismaMock.case.findUnique.mockResolvedValue(c);
+
+      await expect(CaseController.delete(user, c.id)).rejects.toThrow(
+        ForbiddenError
+      );
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('allows a SubOrgCoordinator within their own suborg', async () => {
+      const user = buildUser({
+        role: Role.SubOrgCoordinator,
+        subOrganisations: [{ id: 'sub-1' }],
+      });
+      const c = buildCase({ subOrganisationId: 'sub-1' });
+      prismaMock.case.findUnique.mockResolvedValue(c);
+      prismaMock.caseAttachment.findMany.mockResolvedValue([]);
+
+      await CaseController.delete(user, c.id);
+
+      expect(prismaMock.case.delete).toHaveBeenCalled();
+    });
+
+    it('forbids a SubOrgCoordinator of another suborg', async () => {
+      const user = buildUser({
+        role: Role.SubOrgCoordinator,
+        subOrganisations: [{ id: 'sub-1' }],
+      });
+      const c = buildCase({ subOrganisationId: 'sub-2' });
+      prismaMock.case.findUnique.mockResolvedValue(c);
+
+      await expect(CaseController.delete(user, c.id)).rejects.toThrow(
+        ForbiddenError
+      );
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([Role.User, Role.Controller, Role.OrgController])(
+      'forbids a %s, even when responsible for the case',
+      async (role) => {
+        const user = buildUser({ role });
+        const c = caseFor(user, { organisationId: user.organisationId });
+        prismaMock.case.findUnique.mockResolvedValue(c);
+
+        await expect(CaseController.delete(user, c.id)).rejects.toThrow(
+          ForbiddenError
+        );
+        expect(prismaMock.$transaction).not.toHaveBeenCalled();
+      }
+    );
 
     it('throws NotFoundError when missing', async () => {
       const user = buildUser({ role: Role.Admin });
@@ -353,17 +497,6 @@ describe('CaseController', () => {
       await expect(CaseController.delete(user, 'missing')).rejects.toThrow(
         NotFoundError
       );
-    });
-
-    it('throws ForbiddenError when the user cannot edit the case', async () => {
-      const user = buildUser({ role: Role.User });
-      const c = caseFor({ id: 'someone-else' });
-      prismaMock.case.findUnique.mockResolvedValue(c);
-
-      await expect(CaseController.delete(user, c.id)).rejects.toThrow(
-        ForbiddenError
-      );
-      expect(prismaMock.case.delete).not.toHaveBeenCalled();
     });
   });
 

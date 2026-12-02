@@ -23,6 +23,7 @@ import {
 } from '../../shared/utils/ciphertext';
 import { purgeFamilyPersonalData } from '../util/personalDataPurge';
 import {
+  canDeleteCase,
   canEditCase,
   canHandover,
   canSeeCase,
@@ -253,16 +254,60 @@ export class CaseController {
     return prisma.zielvereinbarung.update({ where: { id }, data });
   }
 
+  /**
+   * Deletes a case and everything attached to it, irreversibly: its family (with children and
+   * caregivers), all case form responses and closing documentations with their answers, contact
+   * documentation, Zielvereinbarungen, handovers, attachments (including the stored files) and
+   * the responsible-user links. Nothing of the case is kept, not even anonymised for statistics.
+   *
+   * ONLY for cases that are meant to be removed completely - an entry created by mistake or
+   * other unusual circumstances. This is NOT how cases are ended: regular cases are closed
+   * (closeCase), after which the retention job purges their personal data and keeps the
+   * anonymised case for statistics.
+   */
   static async delete(user: FullUser, id: string) {
     const c = await prisma.case.findUnique({
       where: { id },
       include: CASE_DEFAULT_INCLUDE,
     });
     if (!c) throw new NotFoundError();
-    if (!canEditCase(user, c))
-      throw new ForbiddenError("User can't edit this case");
+    if (!canDeleteCase(user, c))
+      throw new ForbiddenError("User can't delete this case");
 
-    return prisma.case.delete({ where: { id }, include: caseIncludeFor(user) });
+    const attachments = await prisma.$transaction(async (tx) => {
+      // Answer -> CaseFormResponse/ClosingDocumentation are SET NULL, so the answers would
+      // otherwise survive as orphans - delete them explicitly, before their parents.
+      await tx.answer.deleteMany({
+        where: {
+          OR: [
+            { caseFormResponse: { caseId: id } },
+            { closingDocumentation: { caseId: id } },
+          ],
+        },
+      });
+      // CaseFormResponse -> Case is RESTRICT, Zielvereinbarung -> Case is SET NULL.
+      await tx.caseFormResponse.deleteMany({ where: { caseId: id } });
+      await tx.zielvereinbarung.deleteMany({ where: { caseId: id } });
+
+      const attachments = await tx.caseAttachment.findMany({
+        where: { caseId: id },
+        select: { storageKey: true },
+      });
+
+      // Cascades: ContactDocumentation, ClosingDocumentation, Handover, CaseAttachment rows and
+      // the responsibleUsers links.
+      await tx.case.delete({ where: { id } });
+      // Case -> Family is SET NULL, so the family has to go explicitly; Child/Caregiver cascade.
+      if (c.familyId) await tx.family.delete({ where: { id: c.familyId } });
+
+      return attachments;
+    });
+
+    // Only after the commit, so a rolled-back delete never loses files.
+    for (const a of attachments)
+      deleteStoredFile(a.storageKey, 'case-attachments');
+
+    return { id };
   }
 
   static async deleteZiel(user: FullUser, id: string) {
