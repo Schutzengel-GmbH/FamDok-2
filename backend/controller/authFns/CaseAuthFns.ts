@@ -83,6 +83,25 @@ export function canEditCase(
   return c.responsibleUsers.some((ru) => ru.id === user.id);
 }
 
+/**
+ * Whether `user` may delete a case completely (see CaseController.delete). Same rule as
+ * canPurgeFamily - Admin any case, OrgCoordinator/SubOrgCoordinator only within their own
+ * org/suborg - but checked against the case itself, so a case whose family was already purged
+ * can still be deleted. Deliberately has no "responsible user" branch: an ordinary case worker
+ * must not be able to make a case disappear.
+ */
+export function canDeleteCase(
+  user: FullUser,
+  c: Pick<Case, 'organisationId' | 'subOrganisationId'>
+): boolean {
+  if (user.role === Role.Admin) return true;
+  if (user.role === Role.OrgCoordinator)
+    return isSameOrg(user, c.organisationId);
+  if (user.role === Role.SubOrgCoordinator)
+    return isSameSubOrg(user, c.subOrganisationId);
+  return false;
+}
+
 export function canSeeCases(user: FullUser, cases: CaseWithScope[]): boolean {
   return cases.every((c) => canSeeCase(user, c));
 }
