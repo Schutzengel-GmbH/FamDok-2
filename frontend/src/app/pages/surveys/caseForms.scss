@@ -217,6 +217,9 @@
 
   .forms-grid {
     grid-template-columns: 1fr;
+    overflow-y: auto;
+    padding-right: 0.2rem;
+    @include thin-scrollbar;
   }
 
   .forms-card {
