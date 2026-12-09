@@ -114,12 +114,28 @@ export class WarningsListComponent implements OnInit {
         return `Fall seit ${this.formatDate(w.data.closedAt)} geschlossen, Abschlussdokumentation fehlt.`;
       case WarningType.PENDING_PERSONAL_DATA_DELETION:
         return `Familiendaten werden zum ${w.data.personalDataDueAt.toLocaleDateString()} gelöscht.`;
+      case WarningType.HANDOVER_RECEIVED:
+        return `Die Familie wurde dir am ${this.formatDate(w.data.handoverDate)} übergeben.`;
       default:
         return 'Hinweis.';
     }
   }
 
+  /** Warnings that can't be resolved by editing something, so they have to be dismissed. */
+  protected isDismissable(w: Warning): boolean {
+    return w.type === WarningType.HANDOVER_RECEIVED;
+  }
+
+  protected dismiss(w: Warning): void {
+    if (w.type !== WarningType.HANDOVER_RECEIVED) return;
+    this.warningsService.dismissHandover(w.data.caseId).subscribe({
+      next: () => this.refresh(),
+      error: () => {},
+    });
+  }
+
   protected hasAction(w: Warning): boolean {
+    if (this.isDismissable(w)) return false;
     if (w.type !== WarningType.UNFINISHED_FORM) return true;
     return w.data.formType === FormType.CONTACT_DOC || !!w.data.formId;
   }
