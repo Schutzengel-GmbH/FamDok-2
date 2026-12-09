@@ -7,6 +7,11 @@
 
 .data-view-page {
   @include list-page-root;
+  overflow: auto;
+}
+
+.data-card {
+  min-height: 300px;
 }
 
 @include page-header($h1-max: 2.4rem, $p-margin: 0 0 1rem);
@@ -44,7 +49,6 @@
 // Karte mit Formularkacheln
 .data-card {
   @include panel;
-  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
