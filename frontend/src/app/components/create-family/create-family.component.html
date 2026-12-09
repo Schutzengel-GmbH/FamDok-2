@@ -45,7 +45,7 @@
     <!-- Address Section -->
     <div class="form-group mb-2">
       <label>Adresse *</label>
-      <div class="input-group">
+      <div class="input-group mb-2">
         <input
           type="text"
           class="form-control"
@@ -59,14 +59,9 @@
           [class.is-invalid]="form.controls.number.invalid"
           placeholder="Hausnr."
           style="max-width: 120px" />
-        <div class="invalid-feedback">
-          {{ getFieldError(form.controls.street, "Straße") }}
-        </div>
       </div>
-    </div>
 
-    <!-- PLZ and City -->
-    <div class="form-group mb-2">
+      <!-- PLZ and City -->
       <div class="input-group">
         <input
           type="text"
@@ -81,11 +76,16 @@
           formControlName="city"
           [class.is-invalid]="form.controls.city.invalid"
           placeholder="Stadt" />
-        <div class="invalid-feedback">
-          {{ getFieldError(form.controls.plz, "PLZ") }}
-          {{ getFieldError(form.controls.city, "Stadt") }}
-        </div>
       </div>
+
+      @let addressErrors = getAddressErrors();
+      @if (addressErrors.length) {
+        <div class="invalid-feedback d-block">
+          @for (error of addressErrors; track error) {
+            <div>{{ error }}</div>
+          }
+        </div>
+      }
     </div>
 
     <!-- Phone -->
