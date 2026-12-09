@@ -1,0 +1,112 @@
+<section class="page-header">
+  <div class="page-header__content">
+    <span class="page-kicker">Meine Eingaben</span>
+    <h1>Eingaben durchsuchen</h1>
+    <p>
+      Durchsucht alle Formulare und Fallkontaktdokumentationen, die du erstellt
+      hast – in Textfeldern und ausgewählten Antworten.
+    </p>
+
+    <form class="toolbar" role="search" (submit)="search($event)">
+      <div class="search-field">
+        <span class="search-field__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path
+              d="M21 21l-4.35-4.35"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2" />
+            <circle
+              cx="11"
+              cy="11"
+              r="6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2" />
+          </svg>
+        </span>
+
+        <input
+          type="search"
+          class="search-field__input"
+          name="entry-search"
+          placeholder="Stichwort"
+          aria-label="Stichwort"
+          aria-describedby="entry-search-hint"
+          [value]="searchInput()"
+          (input)="onSearchInput($event)" />
+
+        @if (searchInput()) {
+          <button
+            type="button"
+            class="search-field__clear"
+            (click)="clear()"
+            aria-label="Suche zurücksetzen">
+            ×
+          </button>
+        }
+      </div>
+
+      <button
+        type="submit"
+        class="search-button"
+        [disabled]="!canSearch() || searching()">
+        <i class="bi bi-search"></i> Suchen
+      </button>
+    </form>
+    <div id="entry-search-hint" class="search-hint">
+      Mindestens {{ minSearchLength }} Zeichen.
+    </div>
+
+    @if (searching()) {
+      <div class="search-status text-muted">Suche läuft …</div>
+    } @else if (searchFailed()) {
+      <div class="search-status text-danger">
+        Deine Eingaben konnten nicht geladen werden.
+      </div>
+    } @else if (searchedTerm() !== null) {
+      @if (hitCount() > 0) {
+        <p class="search-status result-summary">
+          {{ hitCount() }} Treffer für „{{
+            searchedTerm()
+          }}“
+        </p>
+
+        @if (caseFormHits().length) {
+          <h2 class="result-heading">
+            Formulare <span class="result-heading__count">{{ caseFormHits().length }}</span>
+          </h2>
+          <div class="result-list">
+            @for (hit of caseFormHits(); track hit.response.id) {
+              <app-case-form-response-brief
+                [hit]="hit"
+                [readOnly]="!canEdit(hit.response.case)" />
+            }
+          </div>
+        }
+
+        @if (contactHits().length) {
+          <h2 class="result-heading">
+            Fallkontaktdokumentation
+            <span class="result-heading__count">{{ contactHits().length }}</span>
+          </h2>
+          <div class="result-list">
+            @for (hit of contactHits(); track hit.doc.id) {
+              <app-contact-brief
+                [doc]="hit.doc"
+                [searchHit]="hit"
+                [showFamily]="true"
+                [readOnly]="!canEdit(hit.doc.case)" />
+            }
+          </div>
+        }
+      } @else {
+        <div class="search-status text-muted">
+          Keine Eingaben mit „{{ searchedTerm() }}“ gefunden.
+        </div>
+      }
+    }
+  </div>
+</section>

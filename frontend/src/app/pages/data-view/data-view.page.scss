@@ -8,39 +8,39 @@
 .data-view-page {
   @include list-page-root;
   overflow: auto;
+  // ohne Suchkarte füllt die Formularliste die ganze Seite
+  grid-template-rows: minmax(0, 1fr);
+
+  // Suchkarte oben, Formularliste darunter. Wächst die Suchkarte durch Treffer, behält die
+  // Liste ihre Mindesthöhe und die Seite scrollt.
+  &--with-search {
+    grid-template-rows: auto minmax(300px, 1fr);
+  }
 }
 
 .data-card {
   min-height: 300px;
 }
 
-@include page-header($h1-max: 2.4rem, $p-margin: 0 0 1rem);
-
-// Toolbar: Suche + Ergebnisanzahl
+// Toolbar: Formularfilter + Anzahl
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) auto;
-  gap: 1rem;
+  grid-template-columns: minmax(240px, 360px) auto;
+  gap: 0.75rem;
   align-items: center;
-
-  &__meta {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-  }
 }
 
 .search-field {
   @include search-field-frame;
 
   &__input {
-    @include search-input(52px, 0 3rem 0 2.9rem, 0.98rem);
+    @include search-input(46px, 0 3rem 0 2.9rem, 0.95rem);
   }
 }
 
 .result-count {
   @include pill;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 1rem;
   font-size: 0.92rem;
   white-space: nowrap;
@@ -55,10 +55,26 @@
 
   &__header {
     margin-bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
 
     h2 {
       @include panel-title(1.3rem);
     }
+
+    p {
+      margin: 0.35rem 0 0;
+      color: var(--bs-secondary-color);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+  }
+
+  &__title {
+    min-width: 0;
   }
 
   &__eyebrow {
@@ -154,14 +170,6 @@
     padding: 1.15rem;
   }
 
-  .toolbar {
-    grid-template-columns: 1fr;
-
-    &__meta {
-      justify-content: flex-start;
-    }
-  }
-
   .forms-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -172,27 +180,21 @@
     padding: 0.9rem;
   }
 
-  .page-header__content,
   .data-card {
     padding: 1rem;
     border-radius: 20px;
   }
 
-  .page-header h1 {
-    font-size: 1.55rem;
+  .data-card__header {
+    align-items: stretch;
   }
 
-  .page-header p {
-    font-size: 0.94rem;
-  }
-
-  .search-field__input {
-    height: 48px;
-    font-size: 0.95rem;
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .result-count {
-    min-height: 40px;
+    min-height: 38px;
     font-size: 0.88rem;
   }
 
@@ -217,24 +219,9 @@
     gap: 0.85rem;
   }
 
-  .page-header__content,
   .data-card {
     padding: 0.9rem;
     border-radius: 18px;
-  }
-
-  .page-kicker {
-    font-size: 0.72rem;
-    padding: 0.3rem 0.7rem;
-  }
-
-  .page-header h1 {
-    font-size: 1.4rem;
-    margin-bottom: 0.45rem;
-  }
-
-  .page-header p {
-    font-size: 0.9rem;
   }
 
   .search-field {

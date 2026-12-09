@@ -12,9 +12,19 @@
           </span>
         }
       </span>
+      @if (showFamily()) {
+        <span class="text-muted">|</span>
+        <a class="family-link" [routerLink]="['/familien', doc().caseId]">{{
+          familyNamePipe.transform(doc().case.family)
+        }}</a>
+      }
       <span class="text-muted">|</span>
       <span>
-        {{ artString() }}
+        @if (searchHit()?.artDerBetreuung; as art) {
+          <app-highlighted-text [segments]="art" />
+        } @else {
+          {{ artString() }}
+        }
       </span>
       <span class="text-muted">|</span>
       <span>

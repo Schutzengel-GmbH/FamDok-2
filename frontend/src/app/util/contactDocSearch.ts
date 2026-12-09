@@ -23,6 +23,8 @@ export interface TopicHit {
 /** Where a keyword was found in one contact documentation. */
 export interface ContactDocSearchHit {
   doc: FullContactDocumentation;
+  /** Highlighted type of contact; only set when the keyword occurs in it. */
+  artDerBetreuung?: TextSegment[];
   topics: TopicHit[];
   /** Highlighted summary; only set when the keyword occurs in it. */
   zusammenfassung?: TextSegment[];
@@ -127,6 +129,16 @@ export function excerpts(
   });
 }
 
+/** Display text of the type of contact of `doc`, or `''` when none is set. */
+export function artDerBetreuungText(doc: FullContactDocumentation): string {
+  if (doc.artDerBetreuung == null) return '';
+  return (
+    ContactDocumentationOptions['artDerBetreuung'].find(
+      (o) => o.id === doc.artDerBetreuung,
+    )?.text ?? ''
+  );
+}
+
 function topicHits(doc: FullContactDocumentation, term: string): TopicHit[] {
   const hits: TopicHit[] = [];
   for (const { key, label } of TOPIC_FIELDS) {
@@ -141,21 +153,29 @@ function topicHits(doc: FullContactDocumentation, term: string): TopicHit[] {
 }
 
 /**
- * Where `term` occurs (case-insensitively) in the topics, summary or documentation text of
- * `doc`, or `null` if it occurs nowhere.
+ * Where `term` occurs (case-insensitively) in the type of contact, topics, summary or
+ * documentation text of `doc`, or `null` if it occurs nowhere.
  */
 export function searchContactDocumentation(
   doc: FullContactDocumentation,
   term: string,
 ): ContactDocSearchHit | null {
+  const art = artDerBetreuungText(doc);
+  const artDerBetreuung =
+    findMatches(art, term).length > 0 ? highlight(art, term) : undefined;
   const topics = topicHits(doc, term);
   const summary = doc.zusammenfassung ?? '';
   const zusammenfassung =
     findMatches(summary, term).length > 0 ? highlight(summary, term) : undefined;
   const dokumentation = excerpts(doc.dokumentation ?? '', term);
-  if (topics.length === 0 && !zusammenfassung && dokumentation.length === 0)
+  if (
+    !artDerBetreuung &&
+    topics.length === 0 &&
+    !zusammenfassung &&
+    dokumentation.length === 0
+  )
     return null;
-  return { doc, topics, zusammenfassung, dokumentation };
+  return { doc, artDerBetreuung, topics, zusammenfassung, dokumentation };
 }
 
 function timeOf(date: Date | string | null | undefined): number {

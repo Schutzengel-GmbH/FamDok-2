@@ -84,6 +84,24 @@ describe('contactDocSearch', () => {
     ).toBeNull();
   });
 
+  it('highlights the type of contact when it matches', () => {
+    const telefonat = ContactDocumentationOptions['artDerBetreuung'].find(
+      (o) => o.text === 'Telefonat',
+    )!;
+    const hit = searchContactDocumentation(
+      doc({ artDerBetreuung: telefonat.id }),
+      'telef',
+    )!;
+    expect(render(hit.artDerBetreuung!)).toBe('[Telef]onat');
+    expect(hit.topics).toEqual([]);
+
+    const other = searchContactDocumentation(
+      doc({ artDerBetreuung: telefonat.id, zusammenfassung: 'Kita' }),
+      'kita',
+    )!;
+    expect(other.artDerBetreuung).toBeUndefined();
+  });
+
   it('reports a topic hit with all selected topics of that field', () => {
     const hit = searchContactDocumentation(
       doc({ beratungsThemenAllgemein: [wohnsituation.id, finanzen.id] }),

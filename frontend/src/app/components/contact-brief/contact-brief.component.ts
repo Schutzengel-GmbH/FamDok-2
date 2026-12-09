@@ -5,7 +5,7 @@ import { ExportService } from 'src/app/services/export.service';
 import { ContactDocumentationService } from 'src/app/services/contact-documentation.service';
 import { ContactDocumentationOptions } from '../../../../../shared/sharedGlobals';
 import { FullContactDocumentation } from '../../../../../shared/types';
-import { userPipe } from 'src/app/util/tableTransformPipes';
+import { familyNamePipe, userPipe } from 'src/app/util/tableTransformPipes';
 import { ContactDocSearchHit } from 'src/app/util/contactDocSearch';
 import { HighlightedText } from '../highlighted-text/highlighted-text.component';
 
@@ -25,6 +25,8 @@ export class ContactBrief implements OnInit {
   readOnly = input(false);
   /** When set, the card shows where a keyword search matched instead of the plain summary. */
   searchHit = input<ContactDocSearchHit>();
+  /** Shows which family the contact belongs to, for lists outside the family detail view. */
+  showFamily = input(false);
   link!: string;
 
   ngOnInit() {
@@ -32,6 +34,7 @@ export class ContactBrief implements OnInit {
   }
 
   userPipe = userPipe;
+  familyNamePipe = familyNamePipe;
 
   artString() {
     if (this.doc().artDerBetreuung == null) return '';

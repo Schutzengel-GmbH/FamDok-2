@@ -6,7 +6,13 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
+import Keycloak from 'keycloak-js';
+
 import { DataViewPage } from './data-view.page';
+import { mockKeycloak } from 'src/app/testing/keycloak-mock';
+import { buildUser } from 'src/app/testing/fixtures';
+import { environment } from 'src/environments/environment';
+import { Role } from '../../../../../shared/generated/prisma/enums';
 
 describe('DataViewPage', () => {
   let component: DataViewPage;
@@ -17,13 +23,14 @@ describe('DataViewPage', () => {
   const generalForms = [{ id: 'g1', name: 'Zufriedenheit' }];
   const caseForms = [{ id: 'c1', name: 'Aufnahme' }];
 
-  function setup() {
+  function setup(role: Role = Role.User) {
     TestBed.configureTestingModule({
       imports: [DataViewPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        { provide: Keycloak, useValue: mockKeycloak() },
       ],
     });
 
@@ -38,6 +45,7 @@ describe('DataViewPage', () => {
     httpMock
       .expectOne((r) => r.url.includes('/case-form-definition'))
       .flush(caseForms);
+    httpMock.expectOne(`${environment.apiUrl}/me`).flush(buildUser({ role }));
   }
 
   afterEach(() => httpMock.verify());
@@ -70,6 +78,34 @@ describe('DataViewPage', () => {
     component.clearFilter();
 
     expect(component.filter()).toBe('');
+  });
+
+  describe('entry search', () => {
+    for (const role of [
+      Role.User,
+      Role.Admin,
+      Role.OrgCoordinator,
+      Role.SubOrgCoordinator,
+    ]) {
+      it(`is shown above the form list for ${role}`, () => {
+        setup(role);
+        fixture.detectChanges();
+
+        expect(component.showEntrySearch()).toBeTrue();
+        expect(fixture.nativeElement.querySelector('app-entry-search')).not.toBeNull();
+      });
+    }
+
+    for (const role of [Role.Controller, Role.OrgController]) {
+      it(`is hidden for ${role}, who enters no data`, () => {
+        setup(role);
+        fixture.detectChanges();
+
+        expect(component.showEntrySearch()).toBeFalse();
+        expect(fixture.nativeElement.querySelector('app-entry-search')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.data-card')).not.toBeNull();
+      });
+    }
   });
 
   describe('clickForm', () => {

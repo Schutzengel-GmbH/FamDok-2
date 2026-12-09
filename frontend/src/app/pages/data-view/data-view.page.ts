@@ -3,8 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { FullCaseForm, FullGeneralForm } from '../../../../../shared/types';
 import { GeneralFormService } from 'src/app/services/general-form.service';
-import { zip } from 'rxjs';
+import { map, zip } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CaseFormService } from 'src/app/services/case-form.service';
+import { MeService } from 'src/app/services/me.service';
+import { Role } from '../../../../../shared/generated/prisma/enums';
+import { EntrySearchComponent } from 'src/app/components/entry-search/entry-search.component';
 
 type FormType = 'caseForm' | 'generalForm';
 
@@ -18,12 +22,28 @@ type DataViewNavItem = {
   templateUrl: './data-view.page.html',
   styleUrl: './data-view.page.scss',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, EntrySearchComponent],
 })
 export class DataViewPage {
   private caseFormService = inject(CaseFormService);
   private generalFormsService = inject(GeneralFormService);
   private router = inject(Router);
+  private meService = inject(MeService);
+
+  /** Roles that fill in forms themselves, and so get the search over their own entries. */
+  private static readonly ENTRY_ROLES: Role[] = [
+    Role.User,
+    Role.Admin,
+    Role.OrgCoordinator,
+    Role.SubOrgCoordinator,
+  ];
+
+  readonly showEntrySearch = toSignal(
+    this.meService
+      .getMe()
+      .pipe(map((me) => DataViewPage.ENTRY_ROLES.includes(me.role))),
+    { initialValue: false },
+  );
 
   readonly caseForms = signal<FullCaseForm[]>([]);
   readonly generalForms = signal<FullGeneralForm[]>([]);

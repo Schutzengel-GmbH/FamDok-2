@@ -1,12 +1,18 @@
-<div class="data-view-page">
-  <section class="page-header">
-    <div class="page-header__content">
-      <span class="page-kicker">Datenansicht</span>
-      <h1>Formulardaten</h1>
-      <p>
-        Wähle ein Formular aus, um alle erfassten Daten gebündelt zu sehen. Über
-        die Suche findest du auch größere Formularlisten schnell wieder.
-      </p>
+<div class="data-view-page" [class.data-view-page--with-search]="showEntrySearch()">
+  @if (showEntrySearch()) {
+    <app-entry-search />
+  }
+
+  <section class="data-card">
+    <div class="data-card__header">
+      <div class="data-card__title">
+        <span class="data-card__eyebrow">Alle Antworten</span>
+        <h2>Formulardaten</h2>
+        <p>
+          Wähle ein Formular, um alle erfassten Antworten gebündelt in einer
+          Tabelle zu sehen.
+        </p>
+      </div>
 
       <div class="toolbar">
         <div class="search-field">
@@ -35,34 +41,23 @@
             class="search-field__input"
             [ngModel]="filter()"
             (ngModelChange)="filter.set($event)"
-            placeholder="Nach Formularnamen suchen"
-            aria-label="Nach Formularnamen suchen" />
+            placeholder="Nach Formularnamen filtern"
+            aria-label="Nach Formularnamen filtern" />
 
           @if (filter().trim()) {
             <button
               type="button"
               class="search-field__clear"
               (click)="clearFilter()"
-              aria-label="Suche zurücksetzen">
+              aria-label="Filter zurücksetzen">
               ×
             </button>
           }
         </div>
 
-        <div class="toolbar__meta">
-          <span class="result-count">
-            {{ filteredForms().length }} Einträge
-          </span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="data-card">
-    <div class="data-card__header">
-      <div>
-        <span class="data-card__eyebrow">Auswahl</span>
-        <h2>Verfügbare Formulare</h2>
+        <span class="result-count">
+          {{ filteredForms().length }} Einträge
+        </span>
       </div>
     </div>
 
@@ -101,7 +96,7 @@
       @if (!filteredForms().length) {
         <div class="empty-state">
           <h3>Keine passenden Formulare gefunden</h3>
-          <p>Passe deinen Suchbegriff an oder setze den Filter zurück.</p>
+          <p>Passe den Filter an oder setze ihn zurück.</p>
 
           <button
             type="button"

@@ -1,0 +1,29 @@
+// Same layout as the contact brief: wraps instead of forcing a horizontal scroll once the head
+// no longer fits on one line.
+.response-brief-row {
+  flex-wrap: wrap;
+  row-gap: 0.4rem;
+}
+
+.form-name {
+  font-weight: 600;
+}
+
+a.family-link {
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+div.ml {
+  margin-left: auto;
+}
+
+li.search-result {
+  .search-label {
+    margin-right: 0.35em;
+  }
+}

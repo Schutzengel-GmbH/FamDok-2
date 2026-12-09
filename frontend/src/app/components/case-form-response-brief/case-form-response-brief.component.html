@@ -1,0 +1,52 @@
+<ul class="list-group">
+  <li class="list-group-item">
+    <div
+      class="response-brief-row d-flex flex-row justify-content-left gap-2 align-items-center">
+      <span class="form-name">{{
+        response().caseForm?.name ?? "(Formular gelöscht)"
+      }}</span>
+      <span class="text-muted">|</span>
+      <a class="family-link" [routerLink]="['/familien', response().caseId]">{{
+        familyNamePipe.transform(response().case.family)
+      }}</a>
+      @if (personName()) {
+        <span class="text-muted">|</span>
+        <span>{{ personName() }}</span>
+      }
+      @if (link(); as link) {
+        <div class="ml">
+          <a
+            class="btn btn-outline-secondary"
+            [attr.aria-label]="readOnly() ? 'Ansehen' : 'Bearbeiten'"
+            [routerLink]="link"
+            [queryParams]="queryParams()">
+            <i
+              class="bi"
+              [class.bi-pencil]="!readOnly()"
+              [class.bi-eye]="readOnly()"></i>
+          </a>
+        </div>
+      }
+    </div>
+  </li>
+  @for (answer of hit().answers; track answer.questionId) {
+    @if (answer.isSelect) {
+      <li class="list-group-item search-result">
+        <span class="search-label">{{ answer.label }}:</span>
+        @for (option of answer.parts; track $index) {
+          <app-highlighted-text [segments]="option" />
+          @if (!$last) {
+            <span>, </span>
+          }
+        }
+      </li>
+    } @else {
+      @for (part of answer.parts; track $index) {
+        <li class="list-group-item search-result">
+          <span class="search-label">{{ answer.label }}:</span>
+          <app-highlighted-text [segments]="part" />
+        </li>
+      }
+    }
+  }
+</ul>
