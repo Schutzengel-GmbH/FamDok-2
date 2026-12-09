@@ -228,10 +228,10 @@
       <label for="migrationBackground">Migrationshintergrund</label>
     </div>
 
-    @if (migrationBackground.value !== null) {
+    @if (migrationBackground.value === true) {
       <div class="form-group mb-2">
         <label for="specificMigrationBackground"
-          >Migrationshintergrund, Details</label
+          >Details Migrationshintergrund (optional)</label
         >
         <input
           id="specificMigrationBackground"
