@@ -132,6 +132,7 @@ export enum WarningType {
   CLOSED_WITHOUT_DOC,
   ZV_EXPIRED,
   PENDING_PERSONAL_DATA_DELETION,
+  HANDOVER_RECEIVED,
 }
 
 export enum FormType {

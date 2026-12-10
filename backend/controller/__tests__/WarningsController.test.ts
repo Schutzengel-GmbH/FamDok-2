@@ -7,6 +7,7 @@ import { createPrismaMock } from '../../testUtils/prismaMock';
 import {
   buildCase,
   buildContactDocumentation,
+  buildHandover,
   buildSetting,
   buildZielvereinbarung,
 } from '../../testUtils/fixtures';
@@ -31,6 +32,7 @@ function stubEmptyBaseline() {
   prismaMock.zielvereinbarung.findMany.mockResolvedValue([]);
   prismaMock.contactDocumentation.findMany.mockResolvedValue([]);
   prismaMock.caseFormResponse.findMany.mockResolvedValue([]);
+  prismaMock.handover.findMany.mockResolvedValue([]);
 }
 
 describe('WarningsController.getWarnings', () => {
@@ -87,6 +89,7 @@ describe('WarningsController.getWarnings', () => {
     prismaMock.contactDocumentation.findFirst.mockResolvedValue(null);
     prismaMock.contactDocumentation.findMany.mockResolvedValue([]);
     prismaMock.caseFormResponse.findMany.mockResolvedValue([]);
+    prismaMock.handover.findMany.mockResolvedValue([]);
 
     const warnings = await WarningsController.getWarnings('user-1');
 
@@ -112,6 +115,7 @@ describe('WarningsController.getWarnings', () => {
     prismaMock.zielvereinbarung.findMany.mockResolvedValue([]);
     prismaMock.contactDocumentation.findMany.mockResolvedValue([]);
     prismaMock.caseFormResponse.findMany.mockResolvedValue([]);
+    prismaMock.handover.findMany.mockResolvedValue([]);
 
     const warnings = await WarningsController.getWarnings('user-1');
 
@@ -134,6 +138,7 @@ describe('WarningsController.getWarnings', () => {
     prismaMock.zielvereinbarung.findMany.mockResolvedValue([]);
     prismaMock.contactDocumentation.findMany.mockResolvedValue([]);
     prismaMock.caseFormResponse.findMany.mockResolvedValue([]);
+    prismaMock.handover.findMany.mockResolvedValue([]);
 
     const warnings = await WarningsController.getWarnings('user-1');
 
@@ -193,6 +198,7 @@ describe('WarningsController.getWarnings', () => {
     prismaMock.zielvereinbarung.findMany.mockResolvedValue([]);
     prismaMock.contactDocumentation.findMany.mockResolvedValue([]);
     prismaMock.caseFormResponse.findMany.mockResolvedValue([]);
+    prismaMock.handover.findMany.mockResolvedValue([]);
     prismaMock.setting.findUnique.mockResolvedValue(
       buildSetting({ name: 'closing_doc', value: 'closing-form-id' })
     );
@@ -227,11 +233,76 @@ describe('WarningsController.getWarnings', () => {
     ]);
   });
 
+  it('warns HANDOVER_RECEIVED once per case, using the latest handover', async () => {
+    stubEmptyBaseline();
+    const latest = buildHandover({
+      caseId: 'case-1',
+      date: new Date('2026-03-01'),
+      addedIds: ['user-1'],
+    });
+    const older = buildHandover({
+      caseId: 'case-1',
+      date: new Date('2026-01-01'),
+      addedIds: ['user-1'],
+    });
+    prismaMock.handover.findMany.mockResolvedValue([latest, older]);
+
+    const warnings = await WarningsController.getWarnings('user-1');
+
+    expect(warnings).toEqual([
+      {
+        level: WarningLevel.INFO,
+        type: WarningType.HANDOVER_RECEIVED,
+        data: { caseId: 'case-1', handoverDate: latest.date },
+      },
+    ]);
+  });
+
+  it('only queries undismissed handovers of open cases that the user did not create themselves', async () => {
+    stubEmptyBaseline();
+
+    await WarningsController.getWarnings('user-1');
+
+    expect(prismaMock.handover.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          addedIds: { has: 'user-1' },
+          NOT: [
+            { dismissedByIds: { has: 'user-1' } },
+            { createdById: 'user-1' },
+          ],
+          case: {
+            responsibleUsers: { some: { id: 'user-1' } },
+            closedAt: null,
+            personalDataDeletedAt: null,
+          },
+        },
+      })
+    );
+  });
+
   it('returns no warnings when everything is in order', async () => {
     stubEmptyBaseline();
 
     const warnings = await WarningsController.getWarnings('user-1');
 
     expect(warnings).toEqual([]);
+  });
+
+  describe('dismissHandoverWarning', () => {
+    it('marks the undismissed handovers of the case as dismissed for the user', async () => {
+      prismaMock.handover.updateMany.mockResolvedValue({ count: 1 });
+
+      await WarningsController.dismissHandoverWarning('user-1', 'case-1');
+
+      expect(prismaMock.handover.updateMany).toHaveBeenCalledWith({
+        where: {
+          caseId: 'case-1',
+          addedIds: { has: 'user-1' },
+          NOT: { dismissedByIds: { has: 'user-1' } },
+        },
+        data: { dismissedByIds: { push: 'user-1' } },
+      });
+    });
   });
 });

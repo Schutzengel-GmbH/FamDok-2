@@ -12,3 +12,15 @@ WarningsRouter.get('/', async (req, res) => {
     handleError(err, res);
   }
 });
+
+WarningsRouter.post('/handover/:caseId/dismiss', async (req, res) => {
+  try {
+    await WarningsController.dismissHandoverWarning(
+      req.user!.id,
+      req.params.caseId
+    );
+    res.sendStatus(204);
+  } catch (err) {
+    handleError(err, res);
+  }
+});

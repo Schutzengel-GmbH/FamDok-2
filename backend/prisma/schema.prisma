@@ -172,6 +172,9 @@ model Handover {
   addedIds   String[]
   removedIds String[]
   notes      String?
+
+  /// Users who dismissed the "case handed over to you" warning for this handover
+  dismissedByIds String[] @default([])
 }
 
 model Family {

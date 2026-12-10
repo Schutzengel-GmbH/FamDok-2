@@ -221,6 +221,11 @@ type Warning =
       level: WarningLevel;
       type: WarningType.PENDING_PERSONAL_DATA_DELETION;
       data: { caseId: string; personalDataDueAt: Date };
+    }
+  | {
+      level: WarningLevel;
+      type: WarningType.HANDOVER_RECEIVED;
+      data: { caseId: string; handoverDate: Date };
     };
 
 type KeyOfType<T, V> = keyof {
