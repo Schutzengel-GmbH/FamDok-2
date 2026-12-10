@@ -4,7 +4,7 @@ import { prisma } from '../../db';
 import { createPrismaMock } from '../../testUtils/prismaMock';
 import { buildFamily, buildUser } from '../../testUtils/fixtures';
 import { FamilyController } from '../familyController';
-import { ForbiddenError, NotFoundError } from '../../util/authUtils';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../../util/authUtils';
 import { Role } from '../../../shared/generated/prisma/client';
 
 const prismaMock = prisma as unknown as ReturnType<typeof createPrismaMock>;
@@ -191,6 +191,63 @@ describe('FamilyController', () => {
 
       expect(result).toBe(updated);
       expect(prismaMock.case.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('updates kept children and caregivers in place, creates new ones and deletes only removed ones', async () => {
+      const user = buildUser({ role: Role.Admin });
+      const family = familyVisibleTo(user.id, {
+        children: [{ id: 'child-1' }, { id: 'child-2' }],
+        caregiver: [{ id: 'cg-1' }, { id: 'cg-2' }],
+      });
+      prismaMock.family.findUniqueOrThrow.mockResolvedValue(family);
+      prismaMock.family.update.mockResolvedValue(family);
+
+      await FamilyController.update(user, family.id, {
+        children: [
+          { id: 'child-1', name: 'Kept' },
+          { id: 'child-new', name: 'New' },
+        ],
+        caregivers: [{ id: 'cg-2', name: 'Kept' }, { name: 'New, no id' }],
+      } as any);
+
+      const data = prismaMock.family.update.mock.calls[0][0].data;
+      expect(data.children).toEqual({
+        deleteMany: { id: { notIn: ['child-1', 'child-new'] } },
+        update: [{ where: { id: 'child-1' }, data: { name: 'Kept' } }],
+        create: [{ id: 'child-new', name: 'New' }],
+      });
+      expect(data.caregiver.update).toEqual([{ where: { id: 'cg-2' }, data: { name: 'Kept' } }]);
+      expect(data.caregiver.create).toEqual([{ id: expect.any(String), name: 'New, no id' }]);
+      // the generated id is excluded from the delete, so the new row survives
+      expect(data.caregiver.deleteMany).toEqual({
+        id: { notIn: ['cg-2', data.caregiver.create[0].id] },
+      });
+    });
+
+    it('leaves children and caregivers alone when the lists are not sent', async () => {
+      const user = buildUser({ role: Role.Admin });
+      const family = familyVisibleTo(user.id, { children: [{ id: 'child-1' }] });
+      prismaMock.family.findUniqueOrThrow.mockResolvedValue(family);
+      prismaMock.family.update.mockResolvedValue(family);
+
+      await FamilyController.update(user, family.id, { name: 'New name' } as any);
+
+      const data = prismaMock.family.update.mock.calls[0][0].data;
+      expect(data.children).toBeUndefined();
+      expect(data.caregiver).toBeUndefined();
+    });
+
+    it('refuses the same child id twice', async () => {
+      const user = buildUser({ role: Role.Admin });
+      const family = familyVisibleTo(user.id, { children: [{ id: 'child-1' }] });
+      prismaMock.family.findUniqueOrThrow.mockResolvedValue(family);
+
+      await expect(
+        FamilyController.update(user, family.id, {
+          children: [{ id: 'child-1' }, { id: 'child-1' }],
+        } as any)
+      ).rejects.toThrow(BadRequestError);
+      expect(prismaMock.family.update).not.toHaveBeenCalled();
     });
 
     it('throws ForbiddenError when the user cannot see the family', async () => {
