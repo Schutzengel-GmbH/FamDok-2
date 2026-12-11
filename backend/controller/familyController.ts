@@ -79,18 +79,6 @@ export class FamilyController {
     return family?.caregiver;
   }
 
-  static async getCaregiver(user: FullUser, caregiverId: string) {
-    const family = await prisma.family.findFirst({
-      where: { children: { some: { id: caregiverId } } },
-      include: FAMILY_DEFAULT_INCLUDE,
-    });
-
-    if (!family) throw new NotFoundError();
-    if (!canSeeFamily(user, family)) throw new ForbiddenError();
-
-    return family?.children.find((c) => c.id === caregiverId)!;
-  }
-
   static async getStats(
     where?: Prisma.FamilyWhereInput,
     include: Prisma.FamilyInclude = FAMILY_DEFAULT_INCLUDE
