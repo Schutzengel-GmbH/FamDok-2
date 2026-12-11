@@ -102,7 +102,7 @@ describe('FamilyController', () => {
     });
   });
 
-  describe('getCaregivers / getCaregiver', () => {
+  describe('getCaregivers', () => {
     it('returns caregivers of a visible family', async () => {
       const user = buildUser({ role: Role.Admin });
       const caregiver = [{ id: 'cg-1', name: 'Parent' }];
