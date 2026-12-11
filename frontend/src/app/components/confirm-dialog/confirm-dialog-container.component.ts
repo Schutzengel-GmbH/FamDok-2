@@ -8,8 +8,17 @@ import { ConfirmDialogService } from 'src/app/services/confirm-dialog.service';
   host: {
     class: 'confirm-modal position-fixed top-0 end-0 p-2',
     style: 'z-index: 9001',
+    // Document-level because the dialog has no focused element to receive key events.
+    '(document:keydown.escape)': 'onEscape($event)',
   },
 })
 export class ConfirmDialogContainer {
   protected readonly dialogService = inject(ConfirmDialogService);
+
+  protected onEscape(event: Event) {
+    if (this.dialogService.openDialogs().length === 0) return;
+    // Escape belongs to the dialog only; keep other Escape handlers from also reacting to it.
+    event.stopImmediatePropagation();
+    this.dialogService.cancelTopmost();
+  }
 }

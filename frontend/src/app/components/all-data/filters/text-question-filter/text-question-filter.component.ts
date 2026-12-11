@@ -56,11 +56,14 @@ export class TextQuestionFilter {
   }
 
   open(modal: TemplateRef<any>) {
-    this.modalService
-      .open(modal, { backdrop: 'static', keyboard: false })
-      .result.then((result) => {
+    this.modalService.open(modal).result.then(
+      (result) => {
         if (result === 'apply') this.apply();
         else this.cancel();
-      });
+      },
+      () => {
+        // dismissed via Escape: leave the filter unchanged
+      },
+    );
   }
 }

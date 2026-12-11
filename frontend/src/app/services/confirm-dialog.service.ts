@@ -42,4 +42,9 @@ export class ConfirmDialogService {
     };
     this._openDialogs.update((d) => [...d, dialog]);
   }
+
+  /** Cancels the most recently opened dialog (Escape key). */
+  cancelTopmost() {
+    this._openDialogs().at(-1)?.cancelAction();
+  }
 }

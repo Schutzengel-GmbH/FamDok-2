@@ -30,6 +30,7 @@ import { httpErrorInterceptor } from './app/interceptors/http-error.interceptor'
 import { ExceptionHandler } from './app/error-handler';
 import { superJSONInterceptor } from './app/interceptors/http-superjson.interceptor';
 import { NavigationService } from './app/services/navigation.service';
+import { NgbModalConfig } from '@ng-bootstrap/ng-bootstrap';
 
 async function main() {
   if (!isDevMode()) {
@@ -91,6 +92,10 @@ async function main() {
       // Start tracking in-app history before the first navigation (see NavigationService).
       provideAppInitializer(() => {
         inject(NavigationService);
+      }),
+      provideAppInitializer(() => {
+        // Modals only close via their own controls or Escape, never on backdrop clicks.
+        inject(NgbModalConfig).backdrop = 'static';
       }),
       provideCharts(withDefaultRegisterables()),
     ],
