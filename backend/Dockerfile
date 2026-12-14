@@ -1,7 +1,7 @@
 # =========================================
 # Stage 1: Build the express Application
 # =========================================
-ARG NODE_VERSION=24.22.1-alpine
+ARG NODE_VERSION=24.24.0-alpine
 
 # Use a lightweight Node.js image for building (customizable via ARG)
 FROM node:${NODE_VERSION} AS build
@@ -40,12 +40,17 @@ RUN npm run build
 
 
 ################################################################################
-# Create a new stage to run the application with minimal runtime dependencies
-# where the necessary files are copied from the build stage.
-FROM build AS final
+# Create a new stage to run the application with only the production dependencies
+# and the build output.
+FROM node:${NODE_VERSION} AS final
 
 # Use production node environment by default.
-ENV NODE_ENV production
+ENV NODE_ENV=production
+
+WORKDIR /app
+
+COPY ./backend/package.json ./backend/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 
 # Create the uploads directory (mounted as a volume in docker-compose.yaml) and hand it to the
 # non-root `node` user - otherwise a fresh volume mount is root-owned and writes fail.
@@ -54,12 +59,7 @@ RUN mkdir -p /app/dist/uploads && chown -R node:node /app/dist/uploads
 # Run the application as a non-root user.
 USER node
 
-# Copy package.json so that package manager commands can be used.
-COPY ./backend/package.json .
-
-# Copy the production dependencies from the build stage and also
-# the built application from the build stage into the image.
-COPY --from=build /app/node_modules /app/node_modules
+# Copy the built application from the build stage into the image.
 COPY --from=build /app/src/backend/dist /app/dist
 COPY --from=build /app/src/shared/generated /app/dist/shared/generated
 COPY --from=build /app/src/backend/prisma /app/dist/prisma

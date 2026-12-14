@@ -1,13 +1,16 @@
 import './loadEnv';
 import KcAdminClient from '@keycloak/keycloak-admin-client';
+import ClientRepresentation from '@keycloak/keycloak-admin-client/lib/defs/clientRepresentation';
 import RealmRepresentation from '@keycloak/keycloak-admin-client/lib/defs/realmRepresentation';
 import { readFileSync } from 'node:fs';
 import {
+  FRONTEND_BASE_URL,
   KC_ADMIN_CLIENT_ID,
   KC_ADMIN_CLIENT_SECRET,
   KC_ADMIN_PASSWORD,
   KC_ADMIN_USER,
   KC_BASE_URL,
+  KC_CLIENT,
   KC_REALM,
 } from './config';
 import { prisma } from './db';
@@ -26,6 +29,12 @@ function readRealm(): RealmRepresentation {
     (c) => c.clientId === KC_ADMIN_CLIENT_ID
   );
   if (backendClient) backendClient.secret = KC_ADMIN_CLIENT_SECRET;
+
+  // likewise the localhost redirect URL of the app's client
+  const appClient = realm.clients?.find((c) => c.clientId === KC_CLIENT);
+  if (appClient) {
+    appClient.redirectUris = [`${FRONTEND_BASE_URL.replace(/\/+$/, '')}/*`];
+  }
 
   return realm;
 }
@@ -70,6 +79,41 @@ async function ensureServiceAccountRoles(adminClient: KcAdminClient) {
     clientUniqueId: realmManagement.id,
     roles: roles.map((r) => ({ id: r.id!, name: r.name! })),
   });
+}
+
+/**
+ * Updates a client in place, so its id, service account and role mappings survive, or creates it.
+ * Keycloak ignores default scopes in a client update, so missing ones are assigned one by one.
+ */
+async function upsertClient(
+  adminClient: KcAdminClient,
+  client: ClientRepresentation
+) {
+  const id = (
+    await adminClient.clients.find({
+      realm: KC_REALM,
+      clientId: client.clientId,
+    })
+  )[0]?.id;
+
+  if (!id) {
+    console.log(`client ${client.clientId} not found, creating...`);
+    await adminClient.clients.create({ realm: KC_REALM, ...client });
+    return;
+  }
+
+  await adminClient.clients.update({ id, realm: KC_REALM }, client);
+
+  const scopes = await adminClient.clientScopes.find({ realm: KC_REALM });
+  for (const name of client.defaultClientScopes ?? []) {
+    const clientScopeId = scopes.find((s) => s.name === name)?.id;
+    if (!clientScopeId) continue;
+    await adminClient.clients.addDefaultClientScope({
+      id,
+      clientScopeId,
+      realm: KC_REALM,
+    });
+  }
 }
 
 /** Creates the app-side Admin user matching the realm's admin user, if missing. */
@@ -121,25 +165,13 @@ async function main() {
   if (pre) {
     console.log('pre-existing realm, updating...');
 
-    // update the top level realm attributes (this will not overwrite the clients, users, etc.)
-    await adminClient.realms.update({ realm: KC_REALM }, realm);
+    // update the top level realm attributes (this will not overwrite the clients, users, etc.).
+    // The mail server is only set on creation: the import file holds the dev mail catcher.
+    const { smtpServer, clients, users, ...settings } = realm;
+    await adminClient.realms.update({ realm: KC_REALM }, settings);
 
-    // update the clients by deleting the old ones and rewriting
-    for (const client of realm.clients ?? []) {
-      const id = (
-        await adminClient.clients.find({
-          realm: KC_REALM,
-          clientId: client.clientId,
-        })
-      )[0]?.id;
-
-      if (!id) {
-        console.log(`error finding client ${client.clientId}, trying to create...`);
-      } else {
-        await adminClient.clients.del({ id, realm: KC_REALM });
-      }
-
-      await adminClient.clients.create({ realm: KC_REALM, ...client });
+    for (const client of clients ?? []) {
+      await upsertClient(adminClient, client);
     }
   } else {
     console.log('creating realm...');

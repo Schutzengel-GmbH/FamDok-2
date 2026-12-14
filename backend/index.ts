@@ -11,7 +11,7 @@ import CaseRouter from './routes/caseRouter';
 import GeneralFormRouter from './routes/generalFormRouter';
 import passport from 'passport';
 import { bearerStrategy } from './middleware/passport';
-import { FRONTEND_BASE_URL } from './config';
+import { assertProductionSecrets, FRONTEND_BASE_URL } from './config';
 import { superJsonMiddleware } from './middleware/superjson';
 import { StatsRouter } from './routes/statsRouter';
 import { SettingsRouter } from './routes/settingsRouter';
@@ -101,6 +101,8 @@ app.use(
   passport.authenticate('bearer', { session: false }),
   ORG_ENCRYPTION_ENABLED ? KeyRouter : DisabledKeyRouter
 );
+
+assertProductionSecrets();
 
 assertEncryptionConfig()
   .then(() => {
