@@ -31,11 +31,20 @@ export class DateQuestionComponent implements OnInit {
   @Input({ required: true }) question!: Question;
 
   answer = model<Partial<Answer>>();
-  model = linkedSignal<NgbDateStruct | null>(() =>
-    this.answer()?.answerDate
-      ? this.toNgbDateStruct(this.answer()!.answerDate)
-      : null,
-  );
+  // Wert des Eingabefelds: ein gültiges Datum oder (während des Tippens bzw.
+  // bei ungültiger Eingabe) der rohe Text. Der rohe Text wird beibehalten,
+  // damit das Feld beim Tippen nicht geleert wird.
+  model = linkedSignal<
+    Date | null | undefined,
+    NgbDateStruct | string | null
+  >({
+    source: () => this.answer()?.answerDate,
+    computation: (date, previous) => {
+      if (date) return this.toNgbDateStruct(date);
+      if (typeof previous?.value === 'string') return previous.value;
+      return null;
+    },
+  });
 
   answerValid!: boolean;
   reason = '';
@@ -49,7 +58,12 @@ export class DateQuestionComponent implements OnInit {
   }
 
   validate() {
-    if (this.question.required && !this.answer()) {
+    if (typeof this.model() === 'string') {
+      this.reason = 'Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben.';
+      this.answerValid = false;
+      return;
+    }
+    if (this.question.required && !this.answer()?.answerDate) {
       this.reason = 'Die Frage ist nicht optional.';
       this.answerValid = false;
       return;
@@ -58,13 +72,21 @@ export class DateQuestionComponent implements OnInit {
     this.answerValid = true;
   }
 
-  onDateSelect(date: NgbDateStruct) {
-    const jsDate = new Date(date.year, date.month - 1, date.day);
+  // Wird sowohl bei Auswahl im Kalender als auch beim Tippen aufgerufen.
+  // Der Datepicker liefert ein NgbDateStruct für gültige Eingaben, null für
+  // ein leeres Feld und sonst den rohen Text.
+  onModelChange(value: NgbDateStruct | string | null) {
+    this.model.set(value);
+
+    const answerDate =
+      value && typeof value === 'object'
+        ? new Date(value.year, value.month - 1, value.day)
+        : null;
 
     this.answer.update((a) => ({
       ...a,
       questionId: this.question.id,
-      answerDate: jsDate,
+      answerDate,
     }));
     this.validate();
   }

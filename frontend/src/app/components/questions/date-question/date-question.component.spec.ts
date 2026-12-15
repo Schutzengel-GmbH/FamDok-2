@@ -36,11 +36,35 @@ describe('DateQuestionComponent', () => {
     fixture.componentRef.setInput('question', question);
     fixture.detectChanges();
 
-    component.onDateSelect({ year: 2026, month: 3, day: 15 });
+    component.onModelChange({ year: 2026, month: 3, day: 15 });
 
     expect(component.answerValid).toBeTrue();
     expect(component.answer()?.answerDate).toEqual(new Date(2026, 2, 15));
     expect(component.answer()?.questionId).toBe(question.id);
+  });
+
+  it('keeps partially typed text, clears the date and marks it invalid', () => {
+    fixture.componentRef.setInput('question', buildQuestion({ required: false }));
+    fixture.componentRef.setInput('answer', { answerDate: new Date(2026, 2, 15) });
+    fixture.detectChanges();
+
+    component.onModelChange('15.03.');
+
+    expect(component.model()).toBe('15.03.');
+    expect(component.answer()?.answerDate).toBeNull();
+    expect(component.answerValid).toBeFalse();
+  });
+
+  it('clears the answer date when the input is emptied', () => {
+    fixture.componentRef.setInput('question', buildQuestion({ required: true }));
+    fixture.componentRef.setInput('answer', { answerDate: new Date(2026, 2, 15) });
+    fixture.detectChanges();
+
+    component.onModelChange(null);
+
+    expect(component.answer()?.answerDate).toBeNull();
+    expect(component.answerValid).toBeFalse();
+    expect(component.reason).toContain('nicht optional');
   });
 
   it('is valid when not required and unanswered', () => {
