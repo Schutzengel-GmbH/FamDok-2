@@ -1,0 +1,99 @@
+@switch (def().input) {
+  @case ("text") {
+    <input
+      type="text"
+      class="form-control"
+      [attr.aria-label]="def().label + ' enthält'"
+      placeholder="enthält …"
+      [value]="text()"
+      (input)="setText($event)" />
+  }
+  @case ("select") {
+    <select
+      class="form-select"
+      [attr.aria-label]="def().label"
+      [ngModel]="option()"
+      (ngModelChange)="setOption($event)">
+      <option [ngValue]="undefined" disabled>Bitte wählen</option>
+      @for (o of def().options ?? []; track o.id) {
+        <option [ngValue]="o.id">{{ o.text }}</option>
+      }
+    </select>
+  }
+  @case ("number") {
+    <div class="range-input">
+      <select
+        class="form-select range-input__operator"
+        [attr.aria-label]="def().label + ': Vergleich'"
+        [value]="operator()"
+        (change)="setOperator($event)">
+        @for (op of numberOperators; track op.value) {
+          <option [value]="op.value">{{ op.label }}</option>
+        }
+      </select>
+      <input
+        type="number"
+        class="form-control"
+        [attr.aria-label]="isRange() ? def().label + ' von' : def().label"
+        [value]="first() ?? ''"
+        (input)="setNumber($event, 0)" />
+      @if (isRange()) {
+        <span class="range-input__and">und</span>
+        <input
+          type="number"
+          class="form-control"
+          [attr.aria-label]="def().label + ' bis'"
+          [value]="second() ?? ''"
+          (input)="setNumber($event, 1)" />
+      }
+    </div>
+  }
+  @case ("date") {
+    <div class="range-input">
+      <select
+        class="form-select range-input__operator"
+        [attr.aria-label]="def().label + ': Vergleich'"
+        [value]="operator()"
+        (change)="setOperator($event)">
+        @for (op of dateOperators; track op.value) {
+          <option [value]="op.value">{{ op.label }}</option>
+        }
+      </select>
+      <div class="input-group">
+        <input
+          class="form-control"
+          placeholder="TT.MM.JJJJ"
+          [attr.aria-label]="isRange() ? def().label + ' von' : def().label"
+          ngbDatepicker
+          #from="ngbDatepicker"
+          container="body"
+          [ngModel]="first()"
+          (ngModelChange)="setDate($event, 0)" />
+        <button
+          type="button"
+          class="btn btn-outline-secondary bi bi-calendar3"
+          aria-label="Kalender öffnen"
+          (click)="from.toggle()"></button>
+      </div>
+      @if (isRange()) {
+        <span class="range-input__and">und</span>
+        <div class="input-group">
+          <input
+            class="form-control"
+            placeholder="TT.MM.JJJJ"
+            [attr.aria-label]="def().label + ' bis'"
+            ngbDatepicker
+            #to="ngbDatepicker"
+            container="body"
+            [ngModel]="second()"
+            (ngModelChange)="setDate($event, 1)" />
+          <button
+            type="button"
+            class="btn btn-outline-secondary bi bi-calendar3"
+            aria-label="Kalender öffnen"
+            (click)="to.toggle()"></button>
+        </div>
+      }
+    </div>
+  }
+}

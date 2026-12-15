@@ -21,6 +21,7 @@ import { map } from 'rxjs';
 import Keycloak from 'keycloak-js';
 import { DataViewPage } from './pages/data-view/data-view.page';
 import { AllCaseFormData } from './pages/all-caseform-data/all-caseform-data.page';
+import { FormSearchPage } from './pages/form-search/form-search.page';
 import { authenticatedGuard } from './auth/guards/authenticatedGuard';
 import { encryptionFeatureGuard, encryptionGuard } from './auth/guards/encryptionGuard';
 import { EncryptionPage } from './pages/encryption/encryption.page';
@@ -383,6 +384,26 @@ export const routes: Routes = [
   {
     path: 'all-stats',
     component: DataViewPage,
+    canActivate: [authenticatedGuard(), encryptionGuard()],
+  },
+  {
+    // Filter search over the entries of one form (the default view from "Formulardaten"); the
+    // backend decides what each role may see, as for the table views.
+    path: 'form-search/case/:formId',
+    component: FormSearchPage,
+    data: { kind: 'case' },
+    canActivate: [authenticatedGuard(), encryptionGuard()],
+  },
+  {
+    path: 'form-search/general/:formId',
+    component: FormSearchPage,
+    data: { kind: 'general' },
+    canActivate: [authenticatedGuard(), encryptionGuard()],
+  },
+  {
+    path: 'form-search/contact-documentation',
+    component: FormSearchPage,
+    data: { kind: 'contact' },
     canActivate: [authenticatedGuard(), encryptionGuard()],
   },
   {

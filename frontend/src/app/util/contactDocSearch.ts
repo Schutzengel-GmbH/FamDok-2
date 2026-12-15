@@ -32,7 +32,8 @@ export interface ContactDocSearchHit {
   dokumentation: TextSegment[][];
 }
 
-const TOPIC_FIELDS = [
+/** The topic fields of a contact documentation, with the labels shown for them. */
+export const TOPIC_FIELDS = [
   {
     key: 'beratungsThemenEltern',
     label: 'Beratungsthemen mit Bezug auf die Eltern',

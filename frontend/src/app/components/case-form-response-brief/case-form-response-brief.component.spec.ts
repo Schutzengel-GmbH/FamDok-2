@@ -42,7 +42,7 @@ describe('CaseFormResponseBrief', () => {
     };
   }
 
-  function setup(h = hit(), readOnly = false) {
+  function setup(h: any = hit(), readOnly = false, inputs: Record<string, unknown> = {}) {
     TestBed.configureTestingModule({
       imports: [CaseFormResponseBrief],
       providers: [provideRouter([])],
@@ -50,6 +50,8 @@ describe('CaseFormResponseBrief', () => {
     fixture = TestBed.createComponent(CaseFormResponseBrief);
     fixture.componentRef.setInput('hit', h);
     fixture.componentRef.setInput('readOnly', readOnly);
+    for (const [name, value] of Object.entries(inputs))
+      fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
   }
 
@@ -90,5 +92,36 @@ describe('CaseFormResponseBrief', () => {
     setup(hit({ caseFormId: null, caseForm: null }));
     expect(fixture.debugElement.query(By.css('a.btn'))).toBeNull();
     expect(text()).toContain('(Formular gelöscht)');
+  });
+
+  it('shows the case by its identifier, without family link, for anonymized roles', () => {
+    setup(
+      hit({ case: { id: 'c-1', city: 'Berlin', startedAt: '2026-03-04T00:00:00.000Z' } }),
+      true,
+      { anon: true },
+    );
+    expect(text()).toContain('Fall BER');
+    expect(fixture.debugElement.query(By.css('a.family-link'))).toBeNull();
+  });
+
+  it('shows general form responses with their creator and links to them', () => {
+    setup(
+      {
+        response: {
+          id: 'gr-1',
+          generalFormId: 'g-1',
+          createdBy: { id: 'u-1', firstName: 'Kim', lastName: 'Test' },
+          answers: [],
+        },
+        answers: [],
+      },
+      false,
+      { formName: 'Zufriedenheit' },
+    );
+    expect(text()).toContain('Zufriedenheit');
+    expect(text()).toContain('Erstellt von Kim Test');
+    expect(fixture.debugElement.query(By.css('a.family-link'))).toBeNull();
+    const link = fixture.debugElement.query(By.css('a.btn')).nativeElement as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/general-responses/gr-1?definitionId=g-1');
   });
 });

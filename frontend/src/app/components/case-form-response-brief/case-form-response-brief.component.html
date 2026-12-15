@@ -2,16 +2,25 @@
   <li class="list-group-item">
     <div
       class="response-brief-row d-flex flex-row justify-content-left gap-2 align-items-center">
-      <span class="form-name">{{
-        response().caseForm?.name ?? "(Formular gelöscht)"
-      }}</span>
-      <span class="text-muted">|</span>
-      <a class="family-link" [routerLink]="['/familien', response().caseId]">{{
-        familyNamePipe.transform(response().case.family)
-      }}</a>
-      @if (personName()) {
+      <span class="form-name">{{ title() }}</span>
+      @if (caseResponse(); as response) {
         <span class="text-muted">|</span>
-        <span>{{ personName() }}</span>
+        @if (anon()) {
+          <span>Fall {{ caseIdentifierPipe.transform(response.case) }}</span>
+        } @else {
+          <a
+            class="family-link"
+            [routerLink]="['/familien', response.caseId]"
+            >{{ familyNamePipe.transform(response.case.family) }}</a
+          >
+        }
+        @if (personName()) {
+          <span class="text-muted">|</span>
+          <span>{{ personName() }}</span>
+        }
+      } @else if (generalResponse()?.createdBy; as creator) {
+        <span class="text-muted">|</span>
+        <span>Erstellt von {{ userPipe.transform(creator) }}</span>
       }
       @if (link(); as link) {
         <div class="ml">

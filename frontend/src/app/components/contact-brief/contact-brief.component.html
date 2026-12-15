@@ -14,9 +14,13 @@
       </span>
       @if (showFamily()) {
         <span class="text-muted">|</span>
-        <a class="family-link" [routerLink]="['/familien', doc().caseId]">{{
-          familyNamePipe.transform(doc().case.family)
-        }}</a>
+        @if (anon()) {
+          <span>Fall {{ caseIdentifierPipe.transform(doc().case) }}</span>
+        } @else {
+          <a class="family-link" [routerLink]="['/familien', doc().caseId]">{{
+            familyNamePipe.transform(doc().case.family)
+          }}</a>
+        }
       }
       <span class="text-muted">|</span>
       <span>

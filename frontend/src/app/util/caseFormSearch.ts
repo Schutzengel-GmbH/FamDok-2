@@ -1,4 +1,7 @@
-import { FullCaseFormResponse } from '../../../../shared/types';
+import {
+  FullCaseFormResponse,
+  FullGeneralFormResponse,
+} from '../../../../shared/types';
 import {
   AnswerModel as Answer,
   QuestionModel as Question,
@@ -19,25 +22,44 @@ export interface AnswerHit {
   isSelect: boolean;
 }
 
-/** Where a keyword was found in one case form response. */
+/** Where a keyword was found in (or which answers to preview of) one case form response. */
 export interface CaseFormResponseSearchHit {
   response: FullCaseFormResponse;
   answers: AnswerHit[];
 }
 
-type AnswerWithQuestion = Answer & { question?: Question | null };
+/** The answers to preview of one general form response. */
+export interface GeneralFormResponseHit {
+  response: FullGeneralFormResponse;
+  answers: AnswerHit[];
+}
+
+export type AnswerWithQuestion = Answer & { question?: Question | null };
+
+/** An option selected in a select answer, with the text to show for it. */
+export interface SelectedOption {
+  id: number;
+  text: string;
+}
 
 /**
- * Texts of the options selected in a select answer. An open option ("Sonstiges: …") is shown
- * with its free text, so both can be found.
+ * The options selected in a select answer. An open option ("Sonstiges: …") is shown with its
+ * free text, so both can be found. Options that no longer exist are skipped.
  */
-export function selectedOptionTexts(answer: Answer, question: Question): string[] {
+export function selectedOptions(answer: Answer, question: Question): SelectedOption[] {
   return (answer.answerSelectId ?? [])
     .map((id) => question.selectOptions?.find((o) => o.id === id))
     .filter((o): o is NonNullable<typeof o> => !!o)
-    .map((o) =>
-      o.isOpen && answer.answerText ? `${o.text}: ${answer.answerText}` : o.text,
-    );
+    .map((o) => ({
+      id: o.id,
+      text:
+        o.isOpen && answer.answerText ? `${o.text}: ${answer.answerText}` : o.text,
+    }));
+}
+
+/** Texts of the options selected in a select answer, see {@link selectedOptions}. */
+export function selectedOptionTexts(answer: Answer, question: Question): string[] {
+  return selectedOptions(answer, question).map((o) => o.text);
 }
 
 function answerHit(answer: AnswerWithQuestion, term: string): AnswerHit | null {

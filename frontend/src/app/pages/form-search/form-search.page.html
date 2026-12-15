@@ -1,0 +1,157 @@
+<div class="form-search-page">
+  <section class="page-header">
+    <div class="page-header__content">
+      <div class="page-header__top">
+        <a class="back-link" routerLink="/all-stats">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i> Formulardaten
+        </a>
+        <a class="table-link" [routerLink]="tableLink">
+          <i class="bi bi-table" aria-hidden="true"></i> Tabellenansicht
+        </a>
+      </div>
+
+      <span class="page-kicker">{{ kicker }}</span>
+      <h1>{{ title() }}</h1>
+      <p>
+        Füge Filter hinzu und starte die Suche. Gefunden werden Einträge, die
+        alle Filter erfüllen.
+        @if (hasCaseFilters) {
+          Abgeschlossene Fälle werden nur mit einem Filter auf den Fallabschluss
+          durchsucht.
+        }
+      </p>
+
+      <form class="filters" (submit)="search($event)">
+        @for (f of filters(); track f.def.key) {
+          <div class="filter-row" [class.filter-row--incomplete]="isIncomplete(f)">
+            <div class="filter-row__label">
+              <span class="filter-row__group">{{
+                f.def.group === "case" ? "Fall" : "Frage"
+              }}</span>
+              <span class="filter-row__name">{{ f.def.label }}</span>
+            </div>
+            <app-search-filter-input
+              class="filter-row__input"
+              [def]="f.def"
+              [value]="f.value"
+              (valueChange)="setValue(f.def.key, $event)" />
+            <button
+              type="button"
+              class="filter-row__remove"
+              [attr.aria-label]="'Filter ' + f.def.label + ' entfernen'"
+              (click)="removeFilter(f.def.key)">
+              ×
+            </button>
+            @if (
+              f.def.group === "case" && f.def.field === "closedAt" && isIncomplete(f)
+            ) {
+              <div class="filter-row__hint">
+                Ohne Datum werden alle Fälle durchsucht, auch abgeschlossene.
+              </div>
+            } @else if (isIncomplete(f)) {
+              <div class="filter-row__hint">
+                Ohne Wert wird dieser Filter nicht berücksichtigt.
+              </div>
+            }
+          </div>
+        } @empty {
+          <p class="filters__empty">
+            Noch keine Filter gesetzt – die Suche findet alle Einträge{{
+              hasCaseFilters ? " laufender Fälle" : ""
+            }}.
+          </p>
+        }
+
+        <div class="filters__actions">
+          @if (addableGroups().length) {
+            <select
+              class="form-select add-filter"
+              aria-label="Filter hinzufügen"
+              (change)="onAddFilter($event)">
+              <option value="" selected>+ Filter hinzufügen</option>
+              @for (group of addableGroups(); track group.label) {
+                <optgroup [label]="group.label">
+                  @for (def of group.defs; track def.key) {
+                    <option [value]="def.key">{{ def.label }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          }
+          <span class="filters__spacer"></span>
+          @if (filters().length) {
+            <button
+              type="button"
+              class="clear-button"
+              (click)="clearFilters()">
+              Alle Filter entfernen
+            </button>
+          }
+          <button type="submit" class="search-button" [disabled]="searching()">
+            <i class="bi bi-search" aria-hidden="true"></i> Suchen
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  @if (searching() || searched() || searchFailed()) {
+    <section class="results-card" aria-live="polite">
+      <div class="results-card__header">
+        <h2>Ergebnisse</h2>
+        @if (searched() && !searching()) {
+          <span class="result-count">{{ resultCount() }} Treffer</span>
+        }
+      </div>
+
+      @if (searching()) {
+        <p class="results-card__status text-muted">Suche läuft …</p>
+      } @else if (searchFailed()) {
+        <p class="results-card__status text-danger">
+          Die Einträge konnten nicht geladen werden.
+        </p>
+      } @else if (resultCount() === 0) {
+        <p class="results-card__status text-muted">
+          Keine Einträge gefunden. Passe die Filter an und suche erneut.
+        </p>
+      } @else {
+        <div class="result-list">
+          @switch (kind) {
+            @case ("case") {
+              @for (hit of visibleCaseResults(); track hit.response.id) {
+                <app-case-form-response-brief
+                  [hit]="hit"
+                  [anon]="anon()"
+                  [readOnly]="!canEditCase(hit.response.case)" />
+              }
+            }
+            @case ("general") {
+              @for (hit of visibleGeneralResults(); track hit.response.id) {
+                <app-case-form-response-brief
+                  [hit]="hit"
+                  [formName]="title()"
+                  [readOnly]="!canEditGeneral(hit.response)" />
+              }
+            }
+            @case ("contact") {
+              @for (result of visibleContactResults(); track result.doc.id) {
+                <app-contact-brief
+                  [doc]="result.doc"
+                  [searchHit]="result.hit"
+                  [showFamily]="true"
+                  [anon]="anon()"
+                  [readOnly]="!canEditCase(result.doc.case)" />
+              }
+            }
+          }
+        </div>
+
+        @if (resultCount() > visibleCount()) {
+          <button type="button" class="more-button" (click)="showMore()">
+            Weitere anzeigen ({{ resultCount() - visibleCount() }} übrig)
+          </button>
+        }
+      }
+    </section>
+  }
+</div>

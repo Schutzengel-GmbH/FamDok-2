@@ -108,34 +108,65 @@ describe('DataViewPage', () => {
     }
   });
 
-  describe('clickForm', () => {
-    it('navigates to the contact-documentation table for the static entry', () => {
+  describe('navigation', () => {
+    const contact = { navId: 'CONTACT_DOCUMENTATION', name: 'Fallkontaktdokumentation', type: 'caseForm' as const };
+    const caseForm = { navId: 'c1', name: 'Aufnahme', type: 'caseForm' as const };
+    const generalForm = { navId: 'g1', name: 'Zufriedenheit', type: 'generalForm' as const };
+
+    it('opens the search for case forms, general forms and the contact documentation', () => {
       setup();
       spyOn(router, 'navigate');
 
-      component.clickForm('CONTACT_DOCUMENTATION', 'caseForm');
+      component.openSearch(caseForm);
+      component.openSearch(generalForm);
+      component.openSearch(contact);
 
-      expect(router.navigate).toHaveBeenCalledWith([
-        'contact-documentation-table',
-      ]);
+      expect(router.navigate).toHaveBeenCalledWith(['form-search', 'case', 'c1']);
+      expect(router.navigate).toHaveBeenCalledWith(['form-search', 'general', 'g1']);
+      expect(router.navigate).toHaveBeenCalledWith(['form-search', 'contact-documentation']);
     });
 
-    it('navigates to all-caseform-data for a dynamic case form', () => {
+    it('opens the table views', () => {
       setup();
       spyOn(router, 'navigate');
 
-      component.clickForm('c1', 'caseForm');
+      component.openTable(caseForm);
+      component.openTable(generalForm);
+      component.openTable(contact);
 
+      expect(router.navigate).toHaveBeenCalledWith(['all-caseform-data', 'c1']);
+      expect(router.navigate).toHaveBeenCalledWith(['all-form-data', 'g1']);
+      expect(router.navigate).toHaveBeenCalledWith(['contact-documentation-table']);
+    });
+
+    it('opens the search when the card is clicked and the table from its extra button', () => {
+      setup();
+      fixture.detectChanges();
+      spyOn(router, 'navigate');
+
+      const card = (fixture.nativeElement as HTMLElement).querySelectorAll('.form-card')[0];
+      (card.querySelector('.form-card__main') as HTMLButtonElement).click();
+      expect(router.navigate).toHaveBeenCalledWith(['form-search', 'case', 'c1']);
+
+      const [, table] = Array.from(card.querySelectorAll<HTMLButtonElement>('.form-card__action'));
+      table.click();
       expect(router.navigate).toHaveBeenCalledWith(['all-caseform-data', 'c1']);
     });
 
-    it('navigates to all-form-data for a dynamic general form', () => {
-      setup();
-      spyOn(router, 'navigate');
+    for (const role of [Role.Controller, Role.OrgController]) {
+      it(`opens the table when the card is clicked for ${role}`, () => {
+        setup(role);
+        fixture.detectChanges();
+        spyOn(router, 'navigate');
 
-      component.clickForm('g1', 'generalForm');
+        const card = (fixture.nativeElement as HTMLElement).querySelectorAll('.form-card')[0];
+        (card.querySelector('.form-card__main') as HTMLButtonElement).click();
+        expect(router.navigate).toHaveBeenCalledWith(['all-caseform-data', 'c1']);
 
-      expect(router.navigate).toHaveBeenCalledWith(['all-form-data', 'g1']);
-    });
+        const [search] = Array.from(card.querySelectorAll<HTMLButtonElement>('.form-card__action'));
+        search.click();
+        expect(router.navigate).toHaveBeenCalledWith(['form-search', 'case', 'c1']);
+      });
+    }
   });
 });
