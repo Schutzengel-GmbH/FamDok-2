@@ -19,3 +19,12 @@ li.search-result {
     margin-right: 0.35em;
   }
 }
+
+a.family-link {
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.range-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  &__operator {
+    width: auto;
+    min-width: 10rem;
+    flex: 0 0 auto;
+  }
+
+  > .form-control,
+  > .input-group {
+    flex: 1 1 9rem;
+    width: auto;
+    min-width: 9rem;
+  }
+
+  &__and {
+    color: var(--bs-secondary-color);
+    font-size: 0.9rem;
+  }
+}

@@ -2,7 +2,7 @@ import { Component, computed, inject, input, model, output } from '@angular/core
 import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { mergeMap } from 'rxjs';
+import { map, mergeMap } from 'rxjs';
 import {
   NgLabelTemplateDirective,
   NgOptionTemplateDirective,
@@ -16,6 +16,15 @@ import { MeService } from 'src/app/services/me.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { CaseService } from 'src/app/services/case.service';
 import type { HandoverRequest } from '../../../../../shared/api';
+import { Role } from '../../../../../shared/generated/prisma/enums';
+
+/**
+ * Controller roles only see anonymized case data and can't be made responsible for a case.
+ * Mirrors canHandover in the backend.
+ */
+function canTakeOverCase(user: FullUser) {
+  return user.role !== Role.Controller && user.role !== Role.OrgController;
+}
 
 export type HandoverMode = 'coordinator' | 'own' | 'none';
 
@@ -75,6 +84,7 @@ export class CaseHandoverComponent {
         id: { not: me.id },
       }),
     ),
+    map((users) => users.filter(canTakeOverCase)),
   );
 
   protected user = model<FullUser | null>();
@@ -88,6 +98,7 @@ export class CaseHandoverComponent {
         id: { notIn: c.responsibleUsers.map((u) => u.id) },
       }),
     ),
+    map((users) => users.filter(canTakeOverCase)),
   );
 
   protected addedUsers = model<FullUser[]>([]);

@@ -98,13 +98,10 @@ export const countChildrenPipe: PipeTransform = {
 export const caseIdentifierPipe: PipeTransform = {
   transform(c: FullCase) {
     const city = c.city?.substring(0, 3).toUpperCase() || 'UNB';
-    const year = new Date(c.startedAt).getFullYear().toString();
-    const month = (new Date(c.startedAt).getMonth() + 1)
-      .toString()
-      .padStart(2, '0');
-    const day = (new Date(c.startedAt).getDate() + 1)
-      .toString()
-      .padStart(2, '0');
+    const startedAt = new Date(c.startedAt);
+    const year = startedAt.getFullYear().toString();
+    const month = (startedAt.getMonth() + 1).toString().padStart(2, '0');
+    const day = startedAt.getDate().toString().padStart(2, '0');
     return `${city}${year}${month}${day}`;
   },
 };

@@ -42,7 +42,7 @@
   input {
     @include search-input(
       clamp(44px, 4vw, 52px),
-      0 clamp(1.2rem, 2vw, 3rem) 0 clamp(0.8rem, 1.2vw, 1rem),
+      0 3rem 0 2.9rem,
       clamp(0.95rem, 0.9rem + 0.1vw, 1rem)
     );
   }

@@ -169,7 +169,12 @@ export async function canHandover(
 
   const allAreInOrg = await allInOrg(addedUsers, c.organisationId);
 
-  return notEmptyAfter && canRemove && allAreInOrg;
+  // Controller roles only see anonymized case data, so they can't take over a case.
+  const allCanTakeOver = addedUsers.every(
+    (u) => !ANONYMIZED_ROLES.includes(u.role)
+  );
+
+  return notEmptyAfter && canRemove && allAreInOrg && allCanTakeOver;
 }
 
 /**
