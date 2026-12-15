@@ -2,7 +2,7 @@ name: fh_digihub
 
 services:
   keycloak-db:
-    image: postgres:15
+    image: postgres:15.20
     container_name: keycloak-db
     restart: unless-stopped
     environment:
@@ -18,7 +18,7 @@ services:
       retries: 10
 
   keycloak:
-    image: quay.io/keycloak/keycloak:24.0.3
+    image: quay.io/keycloak/keycloak:26.8.2
     container_name: keycloak
     restart: unless-stopped
     command: ["start-dev", "--import-realm"]
@@ -27,8 +27,8 @@ services:
       KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB_NAME}
       KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
-      KEYCLOAK_ADMIN: ${KC_ADMIN_USER}
-      KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
     volumes:
       - ./shared/keycloak-config:/opt/keycloak/data/import
       - ./shared/keycloak-config/themes:/opt/keycloak/themes
@@ -48,7 +48,7 @@ services:
       - "8025:8025"
 
   app-db:
-    image: postgres:15
+    image: postgres:15.20
     container_name: app-db
     restart: unless-stopped
     environment:

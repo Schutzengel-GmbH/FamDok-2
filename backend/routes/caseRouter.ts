@@ -30,7 +30,7 @@ async function requireCanUploadAttachment(
 ) {
   try {
     const c = await prisma.case.findUnique({
-      where: { id: req.params['id'] },
+      where: { id: req.params['id'] as string },
       include: { responsibleUsers: true },
     });
     if (!c) throw new NotFoundError();
