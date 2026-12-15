@@ -1008,6 +1008,35 @@ describe('CaseController', () => {
       expect(prismaMock.case.update).not.toHaveBeenCalled();
     });
 
+    it.each([Role.OrgController, Role.Controller])(
+      'throws ForbiddenError when the added user is a %s',
+      async (role) => {
+        const oldUser = buildUser();
+        const c = buildCase({ responsibleUsers: [{ id: oldUser.id }] });
+        const initiator = buildUser({
+          role: Role.OrgCoordinator,
+          organisationId: c.organisationId,
+        });
+        const controller = buildUser({
+          role,
+          organisationId: c.organisationId,
+        });
+        prismaMock.case.findUnique.mockResolvedValue(c);
+        prismaMock.user.findUniqueOrThrow.mockResolvedValue(controller);
+
+        const handoverInput = buildHandover({
+          caseId: c.id,
+          addedIds: [controller.id],
+          removedIds: [],
+        });
+
+        await expect(
+          CaseController.handover(initiator, handoverInput as any)
+        ).rejects.toThrow(ForbiddenError);
+        expect(prismaMock.case.update).not.toHaveBeenCalled();
+      }
+    );
+
     it('allows a responsible user to hand themselves off the case', async () => {
       const c = buildCase();
       const initiator = buildUser({ organisationId: c.organisationId });
