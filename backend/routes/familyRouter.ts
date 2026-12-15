@@ -21,13 +21,6 @@ FamilyRouter.get(
 );
 
 FamilyRouter.get(
-  '/i/:id/caregivers/:caregiverId',
-  route(({ user, params }) =>
-    FamilyController.getCaregiver(user, params.caregiverId)
-  )
-);
-
-FamilyRouter.get(
   '/i/:id/children',
   route(({ user, params }) =>
     FamilyController.getChildren(user, params.id)

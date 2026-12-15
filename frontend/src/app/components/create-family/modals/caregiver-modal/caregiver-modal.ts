@@ -18,7 +18,6 @@ import {
   Gender,
   Relation,
 } from '../../../../../../../shared/generated/prisma/enums';
-import { Caregiver } from '../../../../../../../shared/generated/prisma/client';
 
 @Component({
   selector: 'app-caregiver-modal',
@@ -31,7 +30,7 @@ import { Caregiver } from '../../../../../../../shared/generated/prisma/client';
   ],
 })
 export class CaregiverModalComponent implements OnInit {
-  @Input() caregiver!: Caregiver | undefined;
+  @Input() caregiver: CaregiverRequest | undefined;
 
   private fb = inject(FormBuilder);
 
@@ -66,7 +65,10 @@ export class CaregiverModalComponent implements OnInit {
   save() {
     this.activeModal.close({
       reason: 'save',
-      value: this.form.value as CaregiverRequest,
+      value: {
+        ...(this.form.value as CaregiverRequest),
+        id: this.caregiver?.id,
+      },
     });
   }
 

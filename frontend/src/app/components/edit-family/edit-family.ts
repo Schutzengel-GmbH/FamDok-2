@@ -192,8 +192,9 @@ export class EditFamilyComponent implements OnInit {
           { reason: 'cancel' } | { reason: 'save'; value: ChildRequest },
       ) => {
         if (result.reason !== 'save') return;
+        // the modal only edits some fields; keep the rest of the row (e.g. healthData)
         !isNew
-          ? (this.children[index] = result.value)
+          ? (this.children[index] = { ...this.children[index], ...result.value })
           : this.children.push(result.value);
         this.listsDirty = true;
       },
@@ -222,7 +223,7 @@ export class EditFamilyComponent implements OnInit {
       ) => {
         if (result.reason !== 'save') return;
         !isNew
-          ? (this.caregivers[index] = result.value)
+          ? (this.caregivers[index] = { ...this.caregivers[index], ...result.value })
           : this.caregivers.push(result.value);
         this.listsDirty = true;
       },

@@ -322,10 +322,13 @@ export class UserController {
   /**
    * Creates a user in Keycloak and the app DB, so role and organisation are set before the
    * first login. An existing Keycloak account with the same email (e.g. created in the Keycloak
-   * console) is linked instead of duplicated.
+   * console) is linked instead of duplicated - but only by admins, and without onboarding: the
+   * account may be in use already, so its credentials and required actions stay untouched.
+   * Org managers get a conflict instead, they must not take over accounts outside the app.
    * @param reqUser requesting user, must be allowed to manage users
    * @param data the new user
-   * @returns the new user, plus the temporary password if that onboarding was chosen
+   * @returns the new user, whether an existing account was linked, and the temporary password
+   * if that onboarding was chosen for a new account
    */
   static async create(
     reqUser: FullUser,
@@ -353,6 +356,10 @@ export class UserController {
     if (existing && (await UserController.getUserByKC(existing.id!)))
       throw new ConflictError(
         'Dieses Keycloak-Konto ist bereits mit einem Benutzer verknüpft'
+      );
+    if (existing && !canManageAllUsers(reqUser))
+      throw new ConflictError(
+        'Für diese E-Mail-Adresse existiert bereits ein Keycloak-Konto. Nur Admins können es verknüpfen.'
       );
 
     const kcId =
@@ -387,8 +394,15 @@ export class UserController {
         include: USER_DEFAULT_INCLUDE,
       });
 
-      const tempPassword = await UserController.onboard(kcId, data.onboarding);
-      return { ...(await UserController.withOwnKcStatus(user)), tempPassword };
+      // a linked account keeps its credentials, the admin can still reset them explicitly
+      const tempPassword = existing
+        ? undefined
+        : await UserController.onboard(kcId, data.onboarding);
+      return {
+        ...(await UserController.withOwnKcStatus(user)),
+        tempPassword,
+        linkedExisting: !!existing,
+      };
     } catch (e) {
       // keep both sides consistent: undo what this call created
       if (user)

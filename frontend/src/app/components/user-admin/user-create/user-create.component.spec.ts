@@ -134,6 +134,25 @@ describe('UserCreateComponent', () => {
     expect(created[0].tempPassword).toBeUndefined();
   });
 
+  it('tells the admin when an existing account was linked', () => {
+    const created: any[] = [];
+    component.created.subscribe((u) => created.push(u));
+    fillValid({ onboarding: 'tempPassword' });
+
+    component.submit();
+
+    const user = buildUser({ email: 'new@example.com' });
+    httpMock
+      .expectOne((r) => r.url.endsWith('/user'))
+      .flush({ ...user, linkedExisting: true });
+
+    const toast = toastService.toasts()[0];
+    expect(toast.title).toBe('Bestehendes Konto verknüpft');
+    expect(toast.text).toContain('Zugangsdaten bleiben unverändert');
+    expect(component.tempPassword()).toBeUndefined();
+    expect(created[0].linkedExisting).toBeUndefined();
+  });
+
   it('re-enables the form when creating fails', () => {
     fillValid();
 

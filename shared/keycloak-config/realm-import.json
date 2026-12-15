@@ -11,6 +11,8 @@
   ],
   "defaultLocale": "de",
   "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(8) and notUsername and notEmail",
   "actionTokenGeneratedByUserLifespan": 1800,
   "loginWithEmailAllowed": true,
   "users": [
@@ -64,7 +66,7 @@
       "consentRequired": false,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "publicClient": true,
       "frontchannelLogout": false,
@@ -75,6 +77,7 @@
       "nodeReRegistrationTimeout": -1,
       "defaultClientScopes": [
         "web-origins",
+        "basic",
         "acr",
         "roles",
         "profile",
@@ -110,7 +113,16 @@
       "frontchannelLogout": false,
       "protocol": "openid-connect",
       "attributes": {},
-      "fullScopeAllowed": true
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "basic",
+        "acr",
+        "roles",
+        "profile",
+        "email",
+        "kc-admin-api"
+      ]
     }
   ]
 }

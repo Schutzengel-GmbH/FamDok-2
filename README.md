@@ -29,8 +29,8 @@ Digitale Fachanwendung zur Dokumentation von Fällen im Bereich **Frühe Hilfen*
 | Frontend          | Angular 20, Bootstrap 5, Bootstrap Icons, Chart.js |
 | Backend           | Node.js, Express 5, TypeScript                     |
 | Datenbank         | PostgreSQL 15                                      |
-| ORM               | Prisma 6                                           |
-| Authentifizierung | Keycloak 24 (OIDC / Bearer-Token)                  |
+| ORM               | Prisma 7                                           |
+| Authentifizierung | Keycloak 26 (OIDC / Bearer-Token)                  |
 | Containerisierung | Docker / Docker Compose                            |
 | Shared Types      | Prisma-generierte Typen (gemeinsam genutzt)        |
 
@@ -68,8 +68,8 @@ Die Prisma-Client-Typen werden in `shared/generated/prisma` generiert und sowohl
 
 ## Voraussetzungen
 
-- **Node.js** ≥ 20
-- **npm** ≥ 10
+- **Node.js** 24
+- **npm** ≥ 11
 - **Docker** + **Docker Compose** (für Keycloak und PostgreSQL)
 - **Angular CLI** (`npm install -g @angular/cli`)
 
@@ -380,6 +380,7 @@ docker compose up -d --build
 
 ```env
 PRODUCTION=true
+API_BASE_URL=https://your-api-domain.de
 KC_BASE_URL=https://your-keycloak-domain.de
 FRONTEND_BASE_URL=https://your-frontend-domain.de
 POSTGRES_PASSWORD=ein-echtes-passwort
@@ -388,9 +389,45 @@ KC_ADMIN_PASSWORD=ein-echtes-passwort
 KC_ADMIN_CLIENT_SECRET=ein-echtes-secret
 ```
 
-Nach dem Ändern von `KC_ADMIN_CLIENT_SECRET` einmal `npm run generate:keycloak` (in `backend/`) ausführen, damit der Client `fh-backend` das neue Secret bekommt. Für Einladungsmails muss in Keycloak unter *Realm settings → Email* ein echter SMTP-Server eingetragen sein (die Vorgabe `demo-mail` existiert nur in der Dev-Umgebung).
+Mit `PRODUCTION=true` startet das Backend nicht, solange `POSTGRES_PASSWORD` oder `KC_ADMIN_CLIENT_SECRET` noch die Dev-Vorgaben haben. Nach dem Ändern von `KC_ADMIN_CLIENT_SECRET` muss der Client `fh-backend` dasselbe Secret bekommen: in der Keycloak-Admin-Konsole unter *Clients → fh-backend → Credentials*.
 
-`KC_BASE_URL` steuert sowohl Keycloaks eigenes `KC_HOSTNAME_URL` als auch die vom Frontend/Backend verwendete URL – ein einziger Wert genügt. Beachte: `shared/keycloak-config/realm-import.json` hardcoded aktuell `redirectUris: ["http://localhost:4200/*"]` und muss für eine echte Domain manuell angepasst werden (nicht Teil der `.env`-Konsolidierung).
+Die Container lauschen nur auf `127.0.0.1`; nach außen führt ein Reverse-Proxy mit TLS (siehe `example.nginx.conf`). Der Bau der Images braucht Docker mit BuildKit (`docker buildx`). Für Einladungsmails muss in Keycloak unter *Realm settings → Email* ein echter SMTP-Server eingetragen sein (die Vorgabe `demo-mail` existiert nur in der Dev-Umgebung).
+
+`KC_BASE_URL` steuert sowohl Keycloaks eigenes `KC_HOSTNAME` als auch die vom Frontend/Backend verwendete URL – ein einziger Wert genügt. Beachte: `shared/keycloak-config/realm-import.json` hardcoded aktuell `redirectUris: ["http://localhost:4200/*"]` und muss für eine echte Domain manuell angepasst werden (nicht Teil der `.env`-Konsolidierung).
+
+### Umzug einer bestehenden Instanz (Beta → Produktion)
+
+Übernommen werden beide Datenbanken und die Uploads. Benutzer-IDs und Passwort-Hashes kommen mit, Passwörter und Verschlüsselungs-Passphrasen gelten also weiter. Alle müssen sich einmal neu anmelden. Keycloak 24 wird beim ersten Start automatisch auf 26 migriert.
+
+1. **Beta:** Nutzung einstellen, dann bei laufendem Stack `sudo ./backup.sh` ausführen.
+2. **Produktion:** `.env` mit neuen Passwörtern und den öffentlichen URLs anlegen. `POSTGRES_USER` und `KEYCLOAK_DB_USER` wie in Beta lassen. `ORG_ENCRYPTION_ENABLED` muss denselben Wert haben (nach einer Aktivierung startet das Backend sonst nicht).
+3. Nur die Datenbanken starten, einige Sekunden warten und in die leeren Datenbanken einspielen:
+
+   ```bash
+   docker compose build --pull
+   docker compose up -d app-db keycloak-db
+   gunzip -c app-db.sql.gz      | docker compose exec -T app-db      sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"'
+   gunzip -c keycloak-db.sql.gz | docker compose exec -T keycloak-db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"'
+   ```
+
+4. Alles starten und die Uploads einspielen (im Verzeichnis mit `uploads.tar.gz`):
+
+   ```bash
+   docker compose up -d
+   docker run --rm --volumes-from "$(docker compose ps -aq backend)" -v "$PWD":/backup alpine:3.22 \
+     sh -c 'cd /app/dist/uploads && tar xzf /backup/uploads.tar.gz'
+   ```
+
+5. **Keycloak-Admin-Konsole** (Login noch mit dem Admin-Passwort aus Beta). Die Datenbank bringt die Beta-Einstellungen mit:
+   - *Clients → fh-backend → Client scopes → Add client scope*: `kc-admin-api` als **Default**. Ohne diesen Schritt scheitert die Benutzerverwaltung mit 401.
+   - *Clients → fh-backend → Credentials*: Secret neu setzen, denselben Wert in `.env` als `KC_ADMIN_CLIENT_SECRET` eintragen und `docker compose up -d backend`.
+   - *Clients → fh-app*: Redirect-URI auf `https://<Frontend-Domain>/*`, **Direct access grants** aus.
+   - *Realm settings → Email*: echten SMTP-Server eintragen.
+   - *Realm settings → Security defenses*: Brute-Force-Schutz an. *Authentication → Policies*: Passwortrichtlinie (mindestens 8 Zeichen).
+   - Realm `master`: neues Passwort für den Admin.
+6. **Keine** Seeds ausführen, die Daten sind schon da. Testkonten und Testdaten löschen.
+
+### Neue Instanz
 
 **Instanz initialisieren:**
 

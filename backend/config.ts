@@ -90,3 +90,20 @@ export const MAX_UPLOAD_SIZE_MB: number = Number(
 export const ORG_ENCRYPTION_ENABLED: boolean =
   process.env['ORG_ENCRYPTION_ENABLED']?.toLowerCase() === 'true' ||
   process.env['ORG_ENCRYPTION_ENABLED'] === '1';
+
+/** Throws if a production instance still uses one of the dev secrets from .env.example */
+export function assertProductionSecrets() {
+  if (!PRODUCTION) return;
+
+  const unchanged = [
+    KC_ADMIN_CLIENT_SECRET === 'fh-backend-dev-secret' &&
+      'KC_ADMIN_CLIENT_SECRET',
+    new URL(DATABASE_URL).password === 'postgres' && 'POSTGRES_PASSWORD',
+  ].filter(Boolean);
+
+  if (unchanged.length > 0) {
+    throw new Error(
+      `PRODUCTION is set, but these still have their dev default: ${unchanged.join(', ')}`
+    );
+  }
+}

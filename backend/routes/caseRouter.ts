@@ -30,7 +30,7 @@ async function requireCanUploadAttachment(
 ) {
   try {
     const c = await prisma.case.findUnique({
-      where: { id: req.params['id'] },
+      where: { id: req.params['id'] as string },
       include: { responsibleUsers: true },
     });
     if (!c) throw new NotFoundError();
@@ -68,6 +68,9 @@ CaseRouter.post(
   )
 );
 
+// Deletes the case and everything attached to it, irreversibly. Only for cases that are meant
+// to be removed completely (mistaken entry or other unusual circumstances) - NOT for ending a
+// case: regular cases are closed via /close/:caseId and purged by the retention job.
 CaseRouter.delete(
   '/i/:id',
   route(({ user, params }) => CaseController.delete(user, params.id))

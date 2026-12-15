@@ -436,4 +436,44 @@ describe('WarningsListComponent', () => {
       expect(navigateSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('HANDOVER_RECEIVED', () => {
+    const handover = {
+      level: WarningLevel.INFO,
+      type: WarningType.HANDOVER_RECEIVED,
+      data: { caseId: 'case-1', handoverDate: new Date('2026-03-01') },
+    } as any;
+
+    beforeEach(() => {
+      setup();
+      flushWarnings([handover]);
+    });
+
+    it('describes the handover', () => {
+      expect(component['message'](handover)).toContain('übergeben');
+    });
+
+    it('can be dismissed instead of opened', () => {
+      expect(component['isDismissable'](handover)).toBeTrue();
+      expect(component['hasAction'](handover)).toBeFalse();
+    });
+
+    it('shows a dismiss button that dismisses the warning and reloads the list', () => {
+      fixture.detectChanges();
+      const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+        'li button',
+      );
+      expect(button.textContent).toContain('Hinweis entfernen');
+
+      button.click();
+      const req = httpMock.expectOne((r) =>
+        r.url.endsWith('/warnings/handover/case-1/dismiss'),
+      );
+      expect(req.request.method).toBe('POST');
+      req.flush(null);
+
+      flushWarnings([]);
+      expect(component['warnings']()).toEqual([]);
+    });
+  });
 });

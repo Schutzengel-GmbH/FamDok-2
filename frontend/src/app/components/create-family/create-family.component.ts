@@ -269,16 +269,43 @@ export class CreateFamilyComponent {
   }
 
   /**
+   * Collects the error messages for all address fields (street, number, PLZ, city).
+   * As soon as any one of the address inputs is dirty, errors are shown for all
+   * of them, so that e.g. a missing house number is not overlooked.
+   * @returns List of error messages, empty if none should be shown
+   */
+  protected getAddressErrors(): string[] {
+    const fields: [AbstractControl, string][] = [
+      [this.street, 'Straße'],
+      [this.number, 'Hausnummer'],
+      [this.plz, 'PLZ'],
+      [this.city, 'Stadt'],
+    ];
+    if (!fields.some(([control]) => control.dirty)) {
+      return [];
+    }
+    return fields
+      .map(([control, desc]) => this.getFieldError(control, desc, true))
+      .filter((error): error is string => !!error);
+  }
+
+  /**
    * Gets an error message for a form field.
    * @param control The form control to check
    * @param fieldDesc A human-readable name for the field, used in the message
+   * @param ignoreTouched Return the error even if the control was not touched yet
    * @returns Error message string or null
    */
   protected getFieldError(
     control: AbstractControl | null,
     fieldDesc: string,
+    ignoreTouched = false,
   ): string | null {
-    if (!control || !control.errors || !control.touched) {
+    if (
+      !control ||
+      !control.errors ||
+      (!control.touched && !ignoreTouched)
+    ) {
       return null;
     }
 

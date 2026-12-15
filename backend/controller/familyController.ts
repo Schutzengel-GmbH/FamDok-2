@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { FAMILY_DEFAULT_INCLUDE } from '../../shared/consts';
 import { FullUser } from '../../shared/types';
 import { prisma } from '../db';
@@ -78,18 +79,6 @@ export class FamilyController {
     return family?.caregiver;
   }
 
-  static async getCaregiver(user: FullUser, caregiverId: string) {
-    const family = await prisma.family.findFirst({
-      where: { children: { some: { id: caregiverId } } },
-      include: FAMILY_DEFAULT_INCLUDE,
-    });
-
-    if (!family) throw new NotFoundError();
-    if (!canSeeFamily(user, family)) throw new ForbiddenError();
-
-    return family?.children.find((c) => c.id === caregiverId)!;
-  }
-
   static async getStats(
     where?: Prisma.FamilyWhereInput,
     include: Prisma.FamilyInclude = FAMILY_DEFAULT_INCLUDE
@@ -154,16 +143,20 @@ export class FamilyController {
         ...(fields.encrypted ? clearedBlobFields('Family') : {}),
         ...fields,
         adress: adress as PrismaJson.Address | undefined,
-        children: children && {
-          deleteMany: {},
-          createMany: {
-            data: children as Prisma.ChildCreateManyFamilyInput[],
-          },
-        },
-        caregiver: caregivers && {
-          deleteMany: {},
-          createMany: { data: caregivers },
-        },
+        children:
+          children &&
+          syncRows(
+            'Child',
+            family.children,
+            children as Prisma.ChildCreateManyFamilyInput[]
+          ),
+        caregiver:
+          caregivers &&
+          syncRows(
+            'Caregiver',
+            family.caregiver,
+            caregivers as Prisma.CaregiverCreateManyFamilyInput[]
+          ),
         case: caseFields && { update: caseFields },
       },
       include: FAMILY_DEFAULT_INCLUDE,
@@ -222,6 +215,37 @@ export class FamilyController {
       include: FAMILY_DEFAULT_INCLUDE,
     });
   }
+}
+
+/**
+ * Nested write that brings a family's children or caregivers in line with `wanted`: rows whose
+ * id the family already has are updated in place, the others are created, and only the rows
+ * missing from `wanted` are deleted. Form responses point at these rows with `ON DELETE SET
+ * NULL`, so a row that stays must never be deleted and recreated.
+ */
+function syncRows<T extends { id?: string | null; encrypted?: string | null }>(
+  model: 'Child' | 'Caregiver',
+  existing: { id: string }[],
+  wanted: T[]
+) {
+  const existingIds = new Set(existing.map((r) => r.id));
+  // new rows get their id here, so the deleteMany below can't catch them whatever order
+  // Prisma runs the nested writes in
+  const rows = wanted.map((r) => ({ ...r, id: r.id ?? randomUUID() }));
+  const ids = rows.map((r) => r.id);
+  if (new Set(ids).size !== ids.length)
+    throw new BadRequestError(`${model}: the same id is sent twice`);
+
+  const kept = rows.filter((r) => existingIds.has(r.id));
+  const created = rows.filter((r) => !existingIds.has(r.id));
+  return {
+    deleteMany: { id: { notIn: ids } },
+    update: kept.map(({ id, ...data }) => ({
+      where: { id },
+      data: { ...(data.encrypted ? clearedBlobFields(model) : {}), ...data },
+    })),
+    create: created,
+  };
 }
 
 function familyStatsMapper(

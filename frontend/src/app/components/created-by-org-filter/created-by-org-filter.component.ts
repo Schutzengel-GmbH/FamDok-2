@@ -37,8 +37,8 @@ export class CreatedByOrgFilter {
 
   protected get availableSubOrgs() {
     return (
-      this.orgs?.find((o) => o.id === this.organisationId)
-        ?.subOrganisations ?? []
+      this.orgs?.find((o) => o.id === this.organisationId)?.subOrganisations ??
+      []
     );
   }
 
@@ -48,9 +48,7 @@ export class CreatedByOrgFilter {
 
   apply() {
     const filter: CreatedByWhere = {
-      ...(this.organisationId
-        ? { organisationId: this.organisationId }
-        : {}),
+      ...(this.organisationId ? { organisationId: this.organisationId } : {}),
       ...(this.subOrganisationId
         ? { subOrganisations: { some: { id: this.subOrganisationId } } }
         : {}),
@@ -67,11 +65,14 @@ export class CreatedByOrgFilter {
   }
 
   open(modal: TemplateRef<any>) {
-    this.modalService
-      .open(modal, { backdrop: 'static', keyboard: false })
-      .result.then((result) => {
+    this.modalService.open(modal).result.then(
+      (result) => {
         if (result === 'apply') this.apply();
         else this.cancel();
-      });
+      },
+      () => {
+        // dismissed via Escape: leave the filter unchanged
+      },
+    );
   }
 }

@@ -50,6 +50,15 @@
                 <div class="warnings-item-message">{{ message(w) }}</div>
               </div>
 
+              @if (isDismissable(w)) {
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm text-nowrap"
+                  (click)="dismiss(w)">
+                  Hinweis entfernen
+                </button>
+              }
+
               @if (hasAction(w)) {
                 <button
                   type="button"
