@@ -124,6 +124,31 @@ describe('updating a family in an encrypted org', () => {
     expect(prismaMock.case.updateMany).not.toHaveBeenCalled();
   });
 
+  it('re-encrypts a kept child in place and clears its leftover plaintext', async () => {
+    prismaMock.family.findUniqueOrThrow.mockResolvedValue({
+      ...family(),
+      children: [{ id: uuid(5) }],
+      caregiver: [{ id: uuid(6) }],
+    });
+    prismaMock.family.update.mockResolvedValue({});
+
+    await FamilyController.update(user, 'f', {
+      children: [{ id: uuid(5), encrypted: env() }],
+      caregivers: [{ id: uuid(6), encrypted: env() }],
+    });
+
+    const data = prismaMock.family.update.mock.calls[0][0].data;
+    expect(data.children.update).toEqual([
+      {
+        where: { id: uuid(5) },
+        data: expect.objectContaining({ encrypted: env(), name: null, healthData: [] }),
+      },
+    ]);
+    expect(data.children.create).toEqual([]);
+    expect(data.caregiver.update[0].where).toEqual({ id: uuid(6) });
+    expect(data.caregiver.deleteMany).toEqual({ id: { notIn: [uuid(6)] } });
+  });
+
   it('refuses plaintext in family, children and case fields', async () => {
     prismaMock.family.findUniqueOrThrow.mockResolvedValue(family());
     await expect(FamilyController.update(user, 'f', { note: 'Klartext' })).rejects.toThrow(BadRequestError);

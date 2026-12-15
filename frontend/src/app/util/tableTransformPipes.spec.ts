@@ -144,15 +144,28 @@ describe('tableTransformPipes', () => {
 
   describe('caseIdentifierPipe', () => {
     it('builds an identifier from city and start date', () => {
-      const c = { city: 'Berlin', startedAt: new Date('2026-03-05') } as any;
+      const c = { city: 'Flensburg', startedAt: new Date(2026, 10, 10) } as any;
 
-      expect(caseIdentifierPipe.transform(c)).toBe('BER20260306');
+      expect(caseIdentifierPipe.transform(c)).toBe('FLE20261110');
     });
 
     it('falls back to UNB when no city is set', () => {
-      const c = { city: null, startedAt: new Date('2026-03-05') } as any;
+      const c = { city: null, startedAt: new Date(2026, 2, 5) } as any;
 
-      expect(caseIdentifierPipe.transform(c)).toBe('UNB20260306');
+      expect(caseIdentifierPipe.transform(c)).toBe('UNB20260305');
+    });
+
+    it('keeps the last day of the month', () => {
+      const c = { city: 'Berlin', startedAt: new Date(2026, 2, 31) } as any;
+
+      expect(caseIdentifierPipe.transform(c)).toBe('BER20260331');
+    });
+
+    it('uses the local date for a start date sent as ISO string', () => {
+      const startedAt = new Date(2026, 10, 10).toISOString();
+      const c = { city: 'Flensburg', startedAt } as any;
+
+      expect(caseIdentifierPipe.transform(c)).toBe('FLE20261110');
     });
   });
 });

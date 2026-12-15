@@ -32,7 +32,10 @@ export async function seedCaseForms() {
       continue;
     }
 
-    await prisma.caseForm.create({ data: parseCaseForm(raw) });
+    const { questions, ...fields } = parseCaseForm(raw);
+    await prisma.caseForm.create({
+      data: { ...fields, questions: { createMany: { data: questions } } },
+    });
     console.log(`  created caseForm "${name}"`);
   }
 
@@ -56,7 +59,10 @@ export async function seedGeneralForms() {
       continue;
     }
 
-    await prisma.generalForm.create({ data: parseGeneralForm(raw) });
+    const { questions, ...fields } = parseGeneralForm(raw);
+    await prisma.generalForm.create({
+      data: { ...fields, questions: { createMany: { data: questions } } },
+    });
     console.log(`  created generalForm "${name}"`);
   }
 

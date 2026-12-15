@@ -33,12 +33,6 @@
       "required": false
     },
     {
-      "text": "Haushaltsorganisation (z.B. Schulden)",
-      "textAreaRows": 4,
-      "type": "Textarea",
-      "required": false
-    },
-    {
       "text": "Soziales Umfeld",
       "textAreaRows": 4,
       "type": "Textarea",

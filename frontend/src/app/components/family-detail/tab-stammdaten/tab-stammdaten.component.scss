@@ -38,12 +38,16 @@
   }
 
   dt {
+    min-width: 0;
+    overflow-wrap: break-word;
     font-size: 0.8rem;
     font-weight: 600;
     color: $slate-muted-strong;
   }
 
   dd {
+    min-width: 0;
+    overflow-wrap: break-word;
     margin: 0;
     font-size: 0.9rem;
   }
@@ -60,6 +64,10 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
+
+  > div {
+    min-width: 0;
+  }
 }
 
 .child-select-wrapper {

@@ -69,10 +69,13 @@ export const PRODUCTION: boolean =
 
 /**
  * Directory where uploaded files (document library + case attachments) are stored on disk,
- * default '<backend>/uploads'
+ * default '<backend>/uploads'. A relative path is resolved against the backend directory
+ * (not process.cwd()), because res.sendFile() only accepts absolute paths.
  */
-export const UPLOAD_DIR: string =
-  process.env['UPLOAD_DIR'] ?? path.resolve(__dirname, 'uploads');
+export const UPLOAD_DIR: string = path.resolve(
+  __dirname,
+  process.env['UPLOAD_DIR'] || 'uploads'
+);
 
 /**
  * Maximum allowed size in MB for a single uploaded file, default 25
@@ -90,3 +93,20 @@ export const MAX_UPLOAD_SIZE_MB: number = Number(
 export const ORG_ENCRYPTION_ENABLED: boolean =
   process.env['ORG_ENCRYPTION_ENABLED']?.toLowerCase() === 'true' ||
   process.env['ORG_ENCRYPTION_ENABLED'] === '1';
+
+/** Throws if a production instance still uses one of the dev secrets from .env.example */
+export function assertProductionSecrets() {
+  if (!PRODUCTION) return;
+
+  const unchanged = [
+    KC_ADMIN_CLIENT_SECRET === 'fh-backend-dev-secret' &&
+      'KC_ADMIN_CLIENT_SECRET',
+    new URL(DATABASE_URL).password === 'postgres' && 'POSTGRES_PASSWORD',
+  ].filter(Boolean);
+
+  if (unchanged.length > 0) {
+    throw new Error(
+      `PRODUCTION is set, but these still have their dev default: ${unchanged.join(', ')}`
+    );
+  }
+}

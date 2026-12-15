@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import Keycloak from 'keycloak-js';
 
 import { CaseHandoverComponent } from './case-handover.component';
+import { SelectUser } from '../select-user/select-user.component';
 import { mockKeycloak } from 'src/app/testing/keycloak-mock';
 import { flushSettings } from 'src/app/testing/http-helpers';
 import { buildUser } from 'src/app/testing/fixtures';
@@ -51,8 +53,19 @@ describe('CaseHandoverComponent', () => {
       setup(me, ['me']);
       httpMock
         .expectOne((r) => r.url.includes(`/user/org/${me.organisationId}`))
-        .flush([{ id: 'other-user' }]);
+        .flush([
+          buildUser({ id: 'other-user' }),
+          buildUser({ id: 'org-controller', role: Role.OrgController }),
+          buildUser({ id: 'controller', role: Role.Controller }),
+        ]);
       fixture.detectChanges();
+    });
+
+    it('does not offer controllers as handover targets', () => {
+      const selectUser = fixture.debugElement.query(By.directive(SelectUser))
+        .componentInstance as SelectUser;
+
+      expect(selectUser.users().map((u) => u.id)).toEqual(['other-user']);
     });
 
     it('uses the own mode for responsible users and renders a SelectUser', () => {
@@ -115,6 +128,21 @@ describe('CaseHandoverComponent', () => {
       );
 
       expect(component['mode']()).toBe('coordinator');
+    });
+
+    it('does not offer controllers as new responsible users', () => {
+      setupCoordinator(
+        buildUser({ id: 'me', role: Role.OrgCoordinator, organisationId: 'org-1' }),
+      );
+      let ids: string[] = [];
+      component['orgUsers$'].subscribe((users) => (ids = users.map((u) => u.id)));
+
+      httpMock.expectOne((r) => r.url.includes('/user/org/org-1')).flush([
+        buildUser({ id: 'c' }),
+        buildUser({ id: 'org-controller', role: Role.OrgController }),
+      ]);
+
+      expect(ids).toEqual(['c']);
     });
 
     it('requires at least one responsible user after the handover', () => {

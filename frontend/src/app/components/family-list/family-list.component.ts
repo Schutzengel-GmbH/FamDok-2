@@ -67,6 +67,9 @@ export class Families implements OnInit {
 
   protected allCases: FullCase[] = [];
   protected pagedCases: FullCase[] = [];
+  private filteredCases: FullCase[] = [];
+
+  protected searchTerm = '';
 
   protected pageSize = 10;
   protected currentPage = 1;
@@ -120,11 +123,20 @@ export class Families implements OnInit {
 
       source$.subscribe((cases) => {
         this.allCases = cases.sort(sortCasesByFamilyName) ?? [];
-        this.totalCount = this.allCases.length;
         this.currentPage = 1;
-        this.updatePagedCases();
+        this.applyFilter();
       });
     });
+  }
+
+  protected onSearchTermChange(): void {
+    this.currentPage = 1;
+    this.applyFilter();
+  }
+
+  protected clearSearch(): void {
+    this.searchTerm = '';
+    this.onSearchTermChange();
   }
 
   @HostListener('window:resize')
@@ -215,8 +227,35 @@ export class Families implements OnInit {
     this.isMobileTable = window.innerWidth <= 992;
   }
 
+  private applyFilter(): void {
+    const term = this.searchTerm.trim().toLowerCase();
+
+    this.filteredCases = term
+      ? this.allCases.filter((c) => this.matchesSearchTerm(c, term))
+      : this.allCases;
+
+    this.updatePagedCases();
+  }
+
+  /** Matches the free-text search against family name, address and responsible users - the
+   * fields someone would realistically know about a family without having its exact name. */
+  private matchesSearchTerm(c: FullCase, term: string): boolean {
+    const adress = c.family?.adress;
+
+    const haystack: (string | null | undefined)[] = [
+      c.family?.name,
+      adress?.street,
+      adress?.number,
+      adress?.plz,
+      adress?.city,
+      ...c.responsibleUsers.map((u) => `${u.firstName} ${u.lastName}`),
+    ];
+
+    return haystack.some((value) => value?.toLowerCase().includes(term));
+  }
+
   private updatePagedCases(): void {
-    this.totalCount = this.allCases.length;
+    this.totalCount = this.filteredCases.length;
     this.totalPages = Math.max(1, Math.ceil(this.totalCount / this.pageSize));
 
     if (this.currentPage > this.totalPages) {
@@ -226,7 +265,7 @@ export class Families implements OnInit {
     const start = (this.currentPage - 1) * this.pageSize;
     const end = start + this.pageSize;
 
-    this.pagedCases = this.allCases.slice(start, end);
+    this.pagedCases = this.filteredCases.slice(start, end);
 
     if (this.table) {
       this.table.offset = 0;

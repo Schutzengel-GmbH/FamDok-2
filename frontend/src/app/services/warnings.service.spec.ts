@@ -58,4 +58,17 @@ describe('WarningsService', () => {
 
     expect(result).toEqual(fresh as any);
   });
+
+  it('posts the dismissal of a handover warning', () => {
+    let done = false;
+    service.dismissHandover('case-1').subscribe(() => (done = true));
+
+    const req = httpMock.expectOne(
+      `${environment.apiUrl}/warnings/handover/case-1/dismiss`
+    );
+    expect(req.request.method).toBe('POST');
+    req.flush(null);
+
+    expect(done).toBeTrue();
+  });
 });

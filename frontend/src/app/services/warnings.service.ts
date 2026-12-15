@@ -49,6 +49,16 @@ export class WarningsService {
   }
 
   /**
+   * Dismisses the "case handed over to you" warning of a case. Callers refresh the warnings.
+   */
+  dismissHandover(caseId: string): Observable<void> {
+    return this.http.post<void>(
+      `${this.warningsUrl}/handover/${caseId}/dismiss`,
+      {}
+    );
+  }
+
+  /**
    * Operator that refreshes the warnings once the source emits. Pipe it onto requests that can
    * add or resolve warnings (e.g. saving a form), so the shared cache doesn't go stale.
    * @returns the operator, passing the source values through unchanged
