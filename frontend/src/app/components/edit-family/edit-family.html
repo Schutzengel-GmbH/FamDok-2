@@ -96,31 +96,6 @@
         placeholder="z. B. 0123 987654, 987 654321" />
     </div>
 
-    <!-- Migration Background -->
-    <div class="form-floating mb-2">
-      <select
-        class="form-select"
-        id="migrationBackground"
-        formControlName="migrationBackground">
-        <option
-          [value]="null"
-          [selected]="form.controls.migrationBackground.value === null">
-          Keine Angabe
-        </option>
-        <option
-          [value]="true"
-          [selected]="form.controls.migrationBackground.value === true">
-          Ja
-        </option>
-        <option
-          [value]="false"
-          [selected]="form.controls.migrationBackground.value === false">
-          Nein
-        </option>
-      </select>
-      <label for="migrationBackground">Migrationshintergrund</label>
-    </div>
-
     <!-- Caregiver Section -->
     <div class="form-group mb-2">
       <label for="caregiverInput">Eltern/Sorgetragende</label>
@@ -189,6 +164,7 @@
       </div>
     </div>
 
+    <!-- Migration Background -->
     <div class="form-floating mb-2">
       <select
         class="form-select"
@@ -213,7 +189,7 @@
       <label for="migrationBackground">Migrationshintergrund</label>
     </div>
 
-    @if (migrationBackground.value !== null) {
+    @if (migrationBackground.value === true) {
       <div class="form-group mb-2">
         <label for="specificMigrationBackground"
           >Migrationshintergrund, Details</label
