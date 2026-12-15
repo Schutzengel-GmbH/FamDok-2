@@ -187,7 +187,7 @@ Alle Variablen werden in **einer einzigen `.env` im Projekt-Root** gesetzt (Vorl
 | `API_BASE_URL`          | Eigene Backend-URL                                  | `http://localhost:3000`                             |
 | `FRONTEND_BASE_URL`     | Frontend-URL (CORS-Whitelist)                       | `http://localhost:4200`                             |
 | `PRODUCTION`            | Produktions-Flag                                    | `false`                                             |
-| `UPLOAD_DIR`            | Upload-Verzeichnis (Container überschreibt dies)    | `./uploads`                                         |
+| `UPLOAD_DIR`            | Upload-Verzeichnis; relative Pfade gelten ab `backend/` (Container überschreibt dies) | `./uploads`                                         |
 | `MAX_UPLOAD_SIZE_MB`    | Maximale Upload-Größe pro Datei in MB               | `25`                                                |
 | `ORG_ENCRYPTION_ENABLED`| Bietet die Verschlüsselung personenbezogener Daten an (siehe [Verschlüsselung](#verschlüsselung-personenbezogener-daten)). **Einbahnstraße:** Sobald eine Organisation sie aktiviert hat, lässt sie sich nicht mehr abschalten; das Backend startet dann nicht mehr ohne sie | `false` |
 

@@ -69,10 +69,13 @@ export const PRODUCTION: boolean =
 
 /**
  * Directory where uploaded files (document library + case attachments) are stored on disk,
- * default '<backend>/uploads'
+ * default '<backend>/uploads'. A relative path is resolved against the backend directory
+ * (not process.cwd()), because res.sendFile() only accepts absolute paths.
  */
-export const UPLOAD_DIR: string =
-  process.env['UPLOAD_DIR'] ?? path.resolve(__dirname, 'uploads');
+export const UPLOAD_DIR: string = path.resolve(
+  __dirname,
+  process.env['UPLOAD_DIR'] || 'uploads'
+);
 
 /**
  * Maximum allowed size in MB for a single uploaded file, default 25
