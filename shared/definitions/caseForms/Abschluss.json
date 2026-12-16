@@ -2,9 +2,28 @@
   "name": "Abschlussdokumentation",
   "type": "single",
   "containsPersonalData": true,
+  "isPersonal": false,
   "questions": [
     {
-      "text": "Kann ich folgendem Satz zustimmen: „Die Familie kann in die eigene Verantwortung entlassen werden.“",
+      "text": "Wurde die Betreuung bereits in der Schwangerschaft aufgenommen?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "Ja",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Nein",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "Hat die Familie eine Hebamme über die Regelversorgung? (Wenn zu Beginn keine Regelhebamme involviert war, aber im Laufe der Betreuungszeit eine Hebamme installiert werden konnte, bitte \"im Laufe der Betreuung\" wählen)",
       "type": "Select",
       "multiple": false,
       "selectOptions": [
@@ -20,16 +39,611 @@
         },
         {
           "id": 2,
-          "text": "Fraglich",
+          "text": "Nicht bekannt",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Im Laufe der Betreuung",
           "isOpen": false
         }
       ],
       "required": true
     },
     {
-      "text": "Wenn nein oder fraglich, welche Maßnahmen wurden eingeleitet?",
-      "type": "Textarea",
-      "textAreaRows": 6,
+      "text": "Klient*in ist dem Jugendamt bekannt",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "Ja",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Nein",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Keine Angabe möglich",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War Überforderung ein Thema während der Betreuung und hat sich etwas verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Überforderungssituation hat sich verbessert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Überforderungssituation hat sich verschlechtert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Überforderungssituation ist unverändert",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "Lagen psychische Belastungen während der Betreuungszeit vor und haben sich diese im Verlauf der Betreuung verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Psychische Belastung hat sich verringert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Psychische Belastung hat sich erhöht",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Psychische Belastungssituation ist unverändert",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "Lag eine Suchtproblematik während der Betreuung vor und hat sich diese im Verlauf der Betreuung verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Suchtproblematik hat sich verbessert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Suchtproblematik hat sich verschlechtert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Suchtproblematik ist unverändert",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War Soziale Isolation ein Thema während der Betreuung und hat sich dieses im Verlauf der Betreuung verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Situation hat sich verbessert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Situation hat sich verschlechtert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Situation ist gleich geblieben",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War (häusliche) Gewalt Thema während der Betreuung und hat sich die Situation im Laufe der Betreuungszeit verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Situation hat sich verbessert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Situation hat sich verschlechtert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Situation ist gleich geblieben",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War die Arbeits-/Ausbildungssituation Thema der Betreuung und hat sie sich im Laufe der Betreuungszeit verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Situation hat sich verbessert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Situation hat sich verschlechtert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Situation ist gleich geblieben",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War Selbstfürsorge ein Thema während der Betreuung und hat sich die Situation im Verlauf der Betreuung verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Die Selbstfürsorge hat zugenommen",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Die Selbstfürsorge hat abgenommen",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Die Selbstfürsorge hat sich nicht verändert",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "Waren Gesundheitskompetenzen Thema während der Betreuung und haben sich diese im Laufe der Betreuung verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Die Gesundheitskompetenzen haben sich erhöht",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Die Gesundheitskompetenzen haben sich verringert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Die Gesundheitskompetenzen sind gleich geblieben",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War die körperliche, motorische, sprachliche oder psychische Entwicklung des Kindes (z.B. Gewichtszunahme) Thema während der Betreuung und wie hat sie sich im Laufe der Betreuungszeit verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Hat sich positiv entwickelt",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Hat sich negativ entwickelt",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Entwicklungssituation ist gleich geblieben",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War die Ernährung (Stillen, Flaschennahrung, Beikost) Thema während der Betreuung und hat sich diese im Verlauf der Betreuung verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Ernährung hat sich positiv verändert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Ernährung hat sich negativ verändert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Ernährungsthematik ist gleich geblieben",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War die Pflege des Kindes (z.B. Haut, Zähne, Verletzungen) Thema während der Betreuung und hat sich die Situation im Laufe der Betreuung verändert?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Pflege hat sich verbessert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Pflege hat sich verschlechtert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Pflege ist gleich geblieben",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "War die Eltern-Kind-Interaktion Thema während der Betreuung und hat sie sich im Laufe der Betreuungszeit verändert? (Aspekte der Eltern-Kind-Interaktion sind z.B. Bindungsverhalten des Kindes und der Bezugsperson, Umgang mit körperlichen und emotionalen Bedürfnissen des Kindes, Blick und Körperkontakt, sowie Verbale Kommunikation oder Grenzen setzen und Aushandeln von Kompromissen)",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "War kein Thema",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Interaktion hat sich verbessert",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Interaktion hat sich verschlechtert",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Interaktion ist gleich geblieben",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "Mit welchen anderen Institutionen wurde während der Betreuung zusammengearbeitet oder kooperiert?",
+      "type": "Select",
+      "multiple": true,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "Kinderarzt/-Ärztin",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Hebamme",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Gynäkolog*in",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Kinderklinik od. Geburtsklinik",
+          "isOpen": false
+        },
+        {
+          "id": 4,
+          "text": "Psychiatrische Klinik",
+          "isOpen": false
+        },
+        {
+          "id": 5,
+          "text": "Sozialmedizinische Nachsorge",
+          "isOpen": false
+        },
+        {
+          "id": 6,
+          "text": "Jugendamt/ASD",
+          "isOpen": false
+        },
+        {
+          "id": 7,
+          "text": "Pflegekinderdienst",
+          "isOpen": false
+        },
+        {
+          "id": 8,
+          "text": "Beistand/Amtspfleger/Amtsvormund",
+          "isOpen": false
+        },
+        {
+          "id": 9,
+          "text": "SPFH/Betreuungshilfe",
+          "isOpen": false
+        },
+        {
+          "id": 10,
+          "text": "Kinder-/Jugendheim",
+          "isOpen": false
+        },
+        {
+          "id": 11,
+          "text": "Lebens-/Familienberatungsstelle",
+          "isOpen": false
+        },
+        {
+          "id": 12,
+          "text": "Mutter-Kind-Einrichtung",
+          "isOpen": false
+        },
+        {
+          "id": 13,
+          "text": "Kindertagesstätte",
+          "isOpen": false
+        },
+        {
+          "id": 14,
+          "text": "Familiengericht",
+          "isOpen": false
+        },
+        {
+          "id": 15,
+          "text": "Frauenhaus/Frauenberatungsstelle",
+          "isOpen": false
+        },
+        {
+          "id": 16,
+          "text": "Frühförderung",
+          "isOpen": false
+        },
+        {
+          "id": 17,
+          "text": "Jobcenter",
+          "isOpen": false
+        },
+        {
+          "id": 18,
+          "text": "Schuldnerberatung",
+          "isOpen": false
+        },
+        {
+          "id": 19,
+          "text": "Schule",
+          "isOpen": false
+        },
+        {
+          "id": 20,
+          "text": "Schwangerschaftsberatungsstelle",
+          "isOpen": false
+        },
+        {
+          "id": 21,
+          "text": "Selbsthilfegruppe",
+          "isOpen": false
+        },
+        {
+          "id": 22,
+          "text": "Suchtberatung",
+          "isOpen": false
+        },
+        {
+          "id": 23,
+          "text": "Familienzentrum",
+          "isOpen": false
+        },
+        {
+          "id": 24,
+          "text": "Andere",
+          "isOpen": true
+        }
+      ],
+      "required": false
+    },
+    {
+      "text": "Aus welchen Gründen wurde die Betreuung beendet?",
+      "type": "Select",
+      "multiple": true,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "Das Kind ist ein Jahr, bzw. drei Jahre alt geworden",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Kein weiterer Hilfebedarf durch gesundheitsorientierte Familienbegleitung mehr notwendig",
+          "isOpen": false
+        },
+        {
+          "id": 2,
+          "text": "Die Bezugsperson sieht keinen weiteren Hilfebedarf",
+          "isOpen": false
+        },
+        {
+          "id": 3,
+          "text": "Die Bezugsperson lehnt entgegen der Empfehlung die Fortführung der Betreuung ab",
+          "isOpen": false
+        },
+        {
+          "id": 4,
+          "text": "Andere Angehörige widersprechen einer weiterführenden Hilfe",
+          "isOpen": false
+        },
+        {
+          "id": 5,
+          "text": "Freiwillige Hilfeannahme ist nicht mehr gewährleistet (Zwangskontext)",
+          "isOpen": false
+        },
+        {
+          "id": 6,
+          "text": "Es erfolgt eine Unterbringung im betreuten Wohnen",
+          "isOpen": false
+        },
+        {
+          "id": 7,
+          "text": "Die Familie ist weggezogen",
+          "isOpen": false
+        },
+        {
+          "id": 8,
+          "text": "Das Kind ist in Obhut genommen",
+          "isOpen": false
+        },
+        {
+          "id": 9,
+          "text": "Bedarf ist weiterhin vorhanden, erfordert jedoch andere professionelle Unterstützung",
+          "isOpen": false
+        },
+        {
+          "id": 10,
+          "text": "Anderes",
+          "isOpen": true
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "Gibt es aus meiner Sicht einen weitergehenden Hilfebedarf?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "Nein, kein weiterer Hilfebedarf",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Ja, weitergehender Hilfebedarf",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "Wurde eine andere Hilfe vermittelt?",
+      "type": "Select",
+      "multiple": false,
+      "selectOptions": [
+        {
+          "id": 0,
+          "text": "Ja",
+          "isOpen": false
+        },
+        {
+          "id": 1,
+          "text": "Nein",
+          "isOpen": false
+        }
+      ],
+      "required": true
+    },
+    {
+      "text": "Falls weitervermittelt wurde, wohin? (Bitte Institution/Einrichtung/Angebot nennen)",
+      "type": "Text",
       "required": false
     }
   ]

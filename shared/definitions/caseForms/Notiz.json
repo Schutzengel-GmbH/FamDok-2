@@ -1,0 +1,18 @@
+{
+  "name": "Notiz",
+  "type": "multiple",
+  "containsPersonalData": true,
+  "questions": [
+    {
+      "text": "Datum",
+      "type": "Date",
+      "required": true
+    },
+    {
+      "text": "Notiz",
+      "textAreaRows": 4,
+      "type": "Textarea",
+      "required": false
+    }
+  ]
+}
